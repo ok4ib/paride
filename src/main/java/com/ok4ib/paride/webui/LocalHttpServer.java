@@ -16,10 +16,9 @@ public final class LocalHttpServer implements AutoCloseable{
     	Objects.requireNonNull(inetAddress, "address cannot be null");
         this.server = HttpServer.create(new InetSocketAddress(inetAddress, port), 0);
 
-        // Shutdown hook pulito
         Runtime.getRuntime().addShutdownHook(
             new Thread(() -> {
-                System.out.println("Arresto del server HTTP...");
+                System.out.println("Shutting down the HTTP server...");
                 this.server.stop(0);
             })
         );

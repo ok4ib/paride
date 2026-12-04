@@ -1,5 +1,7 @@
 package com.ok4ib.paride.application;
 
+import java.net.InetAddress;
+
 import com.ok4ib.paride.fetcher.HttpFetcher;
 import com.ok4ib.paride.fingerprint.EntryFingerprintService;
 import com.ok4ib.paride.mapper.FeedMappingService;
@@ -60,7 +62,7 @@ public final class Application {
             EntriesService entriesService =
                     new EntriesService(connectionFactory, entriesDao);
 
-            LocalHttpServer server = new LocalHttpServer(0);
+            LocalHttpServer server = new LocalHttpServer(InetAddress.getLoopbackAddress(), 0);
             new WebRouter(server, subscriptionService, entriesService);
 
             server.start();

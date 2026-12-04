@@ -1,0 +1,86 @@
+/* Stili per la tabella delle iscrizioni */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    padding: 10px;
+}
+
+.subscriptions-table {
+    width: 100%;
+    min-width: 380px;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+    table-layout: fixed;
+}
+
+.subscriptions-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--white);
+    background-color: var(--violet-deep);
+}
+
+.subscriptions-table th:first-child {
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+}
+
+.subscriptions-table th:last-child {
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.subscriptions-table td {
+    padding: 12px 14px;
+    background-color: var(--surface-soft);
+    color: var(--ink);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+.subscriptions-table tbody tr:hover td {
+    background-color: var(--surface-hover);
+}
+
+.subscriptions-table td:first-child {
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+    font-weight: 800;
+    color: var(--black);
+    background-color: var(--neon-green);
+}
+
+.subscriptions-table tbody tr:hover td:first-child {
+    background-color: var(--neon-green);
+}
+
+.subscriptions-table td:last-child {
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.col-id {
+    width: 12%;
+}
+
+.col-uri {
+    width: 56%;
+}
+
+.col-method {
+    width: 32%;
+}
+
+.empty-row {
+    text-align: center !important;
+    padding: 18px !important;
+    border-radius: 12px;
+    background-color: var(--surface-soft) !important;
+    color: var(--violet-deep) !important;
+    font-weight: 700;
+}

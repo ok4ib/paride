@@ -1,0 +1,189 @@
+/* Stili specifici per la pagina di iscrizione e anteprima */
+
+.form-card {
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    padding: clamp(18px, 4vw, 28px);
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+.form-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.form-row > .form-group {
+    min-width: 0;
+}
+
+.form-group--name {
+    flex: 0 0 calc(35% - 0.5rem);
+}
+
+.form-group--website {
+    flex: 1 1 calc(65% - 0.5rem);
+}
+
+@media (max-width: 640px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .form-group--name,
+    .form-group--website {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    color: var(--violet-deep);
+}
+
+input[type="text"],
+input[type="url"] {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 16px;
+    font-family: var(--font-system);
+    font-size: 1rem;
+    color: var(--ink);
+    background-color: var(--surface-soft);
+    border: none;
+    border-radius: var(--radius-box);
+}
+
+input[type="text"]:focus,
+input[type="url"]:focus {
+    outline: 3px solid var(--violet-mid);
+    background-color: var(--white);
+}
+input[readonly] {
+    background-color: var(--surface-readonly, #f2eef9);
+    border: 2px dashed #c7b8e3;
+    cursor: default;
+}
+
+input[readonly]:focus {
+    outline: none;
+    background-color: var(--surface-soft);
+}
+
+input::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 22px;
+}
+
+.btn-primary,
+button[type="submit"],
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 22px;
+    font-family: var(--font-system);
+    font-size: 1rem;
+    text-decoration: none;
+    border: none;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-primary,
+button[type="submit"] {
+    padding: 11px 24px;
+    font-weight: 800;
+    color: var(--black);
+    background-color: var(--neon-green);
+}
+
+.btn-secondary {
+    font-weight: 700;
+    color: var(--violet-deep);
+    background-color: var(--surface-soft);
+}
+
+@media (min-width: 540px) {
+    .btn-primary,
+    button[type="submit"],
+    .btn-secondary {
+        width: auto;
+    }
+}
+
+.btn-primary:hover,
+button[type="submit"]:hover {
+    transform: translateY(-2px);
+    background-color: var(--violet-deep);
+    color: var(--white);
+}
+
+.btn-secondary:hover {
+    transform: translateY(-2px);
+    background-color: var(--surface-hover);
+    color: var(--violet-deep);
+}
+
+.btn-primary:active,
+button[type="submit"]:active,
+.btn-secondary:active {
+    transform: translateY(1px);
+}
+
+.report-box {
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: var(--radius-box);
+    background-color: var(--success-bg);
+    color: var(--success-ink);
+    font-weight: 600;
+}
+
+.report-box table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.report-box th,
+.report-box td {
+    padding: 4px 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.report-box th {
+    width: 35%;
+    padding-right: 12px;
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-primary:hover,
+    .btn-primary:active,
+    button[type="submit"]:hover,
+    button[type="submit"]:active,
+    .btn-secondary:hover,
+    .btn-secondary:active {
+        transform: none;
+    }
+}

@@ -1,0 +1,24 @@
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0">
+    <id>dist</id>
+    <formats>
+        <format>zip</format>
+    </formats>
+    <includeBaseDirectory>true</includeBaseDirectory>
+    
+    <fileSets>
+        <!-- Prende gli script filtrati -->
+        <fileSet>
+            <directory>target/generated-scripts</directory>
+            <outputDirectory></outputDirectory>
+            <fileMode>0755</fileMode>
+        </fileSet>
+        <!-- Prende il fat-jar con il nome aggiornato -->
+        <fileSet>
+            <directory>target</directory>
+            <outputDirectory></outputDirectory>
+            <includes>
+                <include>${project.artifactId}-${project.version}-fat.jar</include>
+            </includes>
+        </fileSet>
+    </fileSets>
+</assembly>

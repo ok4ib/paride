@@ -1,0 +1,20 @@
+/* Stili per la vista di lettura degli articoli */
+
+.unread-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 13px;
+    border-radius: var(--radius-pill);
+    background-color: var(--violet-mid);
+    color: var(--white);
+    font-size: 0.72em;
+    font-weight: 800;
+}
+
+.article-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}

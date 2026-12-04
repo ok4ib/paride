@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paride - Iscrizioni</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/subscriptions.css">
+</head>
+<body>
+    <div class="container">
+        {{topbar}}
+        <header class="page-header">
+            <h1>Iscrizioni</h1>
+        </header>
+
+
+        <main class="table-wrapper">
+            <table class="subscriptions-table">
+                <thead>
+                    <tr>
+                        <th class="col-id">ID</th>
+                        <th class="col-uri">Sito Web</th>
+                        <th class="col-method">Metodo di Parsing</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{subscriptionsRows}}
+                </tbody>
+            </table>
+        </main>
+    </div>
+</body>
+</html>

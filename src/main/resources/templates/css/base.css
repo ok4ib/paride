@@ -1,0 +1,235 @@
+/* Paride Web Reader — Tema Chiaro Viola & Verde Fluo */
+
+:root {
+    /* Palette principale */
+    --black: #000000;
+    --white: #ffffff;
+    --violet-deep: #2e1f49;
+    --violet-mid: #623ea2;
+    --violet-muted: #4f3d70;
+    --neon-green: #2eff6c;
+    --emerald-deep: #1d775d;
+    --neon-magenta: #e53aff;
+    --purple-rich: #9b20b7;
+
+    /* Superfici e stati derivati per il tema chiaro */
+    --bg-page: #f5f2fa;
+    --surface: #ffffff;
+    --surface-soft: #ebe5f5;
+    --surface-hover: #e2d9f2;
+
+    --success-bg: #1d775d;
+    --success-ink: #ffffff;
+    --error-bg: #fce7f3;
+    --error-ink: #831843;
+
+    /* Testi */
+    --ink: #161122;
+    --muted: var(--violet-muted);
+
+    /* Tipografia e raggi */
+    --font-system: ui-rounded, "Hiragino Maru Gothic ProN", "Quicksand", "Comfortaa",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+    --radius-card: 22px;
+    --radius-box: 14px;
+    --radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    padding: clamp(16px, 4vw, 36px) clamp(12px, 3.5vw, 24px);
+    font-family: var(--font-system);
+    font-size: clamp(1rem, 0.96rem + 0.25vw, 1.0625rem);
+    line-height: 1.55;
+    color: var(--ink);
+    background-color: var(--bg-page);
+    overflow-x: hidden;
+}
+
+::selection {
+    background-color: var(--neon-green);
+    color: var(--black);
+}
+
+.container {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+}
+
+/* Topbar */
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding: 10px 14px;
+    border-radius: var(--radius-card);
+    background-color: var(--surface);
+}
+
+.brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    background-color: var(--neon-green);
+    color: var(--violet-deep);
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.brand-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--purple-rich);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.topbar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.topbar nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 16px;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 700;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.topbar nav a:nth-child(1) {
+    background-color: var(--violet-deep);
+    color: var(--white);
+}
+
+.topbar nav a:nth-child(2) {
+    background-color: var(--violet-mid);
+    color: var(--white);
+}
+
+.topbar nav a:nth-child(3) {
+    background-color: var(--purple-rich);
+    color: var(--white);
+}
+
+.topbar nav a:hover,
+.brand-pill:hover {
+    transform: translateY(-2px);
+    opacity: 0.93;
+}
+
+.topbar nav a:active,
+.brand-pill:active {
+    transform: translateY(1px);
+}
+
+.page-header {
+    margin-bottom: 18px;
+}
+
+h1 {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(1.55rem, 4.2vw, 2.15rem);
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--violet-deep);
+    overflow-wrap: anywhere;
+}
+
+/* Link e focus accessibile */
+a {
+    color: var(--violet-deep);
+    text-decoration: underline;
+    text-decoration-color: var(--purple-rich);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    font-weight: 700;
+}
+
+a:hover {
+    color: var(--purple-rich);
+}
+
+:focus-visible {
+    outline: 3px solid var(--neon-magenta);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+/* Card e messaggi condivisi */
+.card {
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    padding: clamp(18px, 4vw, 28px);
+}
+
+.empty-state {
+    margin: 0;
+    padding: 20px;
+    text-align: center;
+    border-radius: var(--radius-box);
+    background-color: var(--surface-soft);
+    color: var(--violet-deep);
+    font-weight: 700;
+}
+
+.error-alert {
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: var(--radius-box);
+    background-color: var(--error-bg);
+    color: var(--error-ink);
+    font-weight: 700;
+}
+
+/* Accessibilità: riduzione del movimento */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
+    .topbar nav a:hover,
+    .topbar nav a:active,
+    .brand-pill:hover,
+    .brand-pill:active {
+        transform: none;
+    }
+}

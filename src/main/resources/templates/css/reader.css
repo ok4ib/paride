@@ -1,0 +1,17 @@
+.article-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+  background-color: var(--surface);
+  border-radius: var(--radius-card);
+  padding: clamp(18px, 4vw, 26px);
+}
+
+.article-card {
+	padding: 16px 18px;
+	border-radius: var(--radius-box);
+	background-color: var(--surface-soft);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}

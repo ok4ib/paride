@@ -1,0 +1,31 @@
+# Build
+target/
+dependency-reduced-pom.xml
+
+# Database
+data/
+*.db
+
+# IDE
+.metadata/
+.settings/
+.classpath
+.project
+.idea
+*.iml
+.vscode/
+
+# Java
+*.class
+*.jar
+
+# Temporary
+*.log
+*.tmp
+*~
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

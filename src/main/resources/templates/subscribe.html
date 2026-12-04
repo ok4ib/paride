@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paride - Nuova Sorgente</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/subscribe.css">
+</head>
+<body>
+	<div class="container">
+		{{topbar}}
+		<header class="page-header">
+			<h1>Nuova Iscrizione</h1>
+		</header>
+
+
+		<!-- FORM PER AGGIUNGERE UNA NUOVA SORGENTE -->
+		<div class="card form-card">
+
+			<!-- Eventuale messaggio di errore iniettato dal server se il probe fallisce -->
+			{{errorMessageSection}} {{reportSection}}
+
+			<form class="subscription-form" action="/subscribe" method="POST">
+				{{hiddenInputs}}
+
+				<div class="form-group">
+					<label for="uri">Sorgente:</label> <input type="url" id="uri"
+						name="uri" value="{{inputValueUri}}"
+						placeholder="https://example.com/feed.xml" {{uriReadonlyAttr}} required>
+				</div>
+				<div class="form-row">
+					<div class="form-group form-group--name">
+						<label for="name">Nome (opzionale):</label> <input type="text"
+							id="name" name="name" value="{{inputValueName}}"
+							placeholder="Es. ANSA Ultime Notizie">
+					</div>
+
+					<div class="form-group form-group--website">
+						<label for="website">Sito Web (opzionale):</label> <input
+							type="url" id="website" name="website"
+							value="{{inputValueWebsite}}" placeholder="https://example.com/">
+					</div>
+				</div>
+
+
+
+				<div class="form-actions">
+					<button type="submit" class="btn-primary">{{buttonText}}</button>
+					{{cancelAction}}
+				</div>
+			</form>
+		</div>
+	</div>
+</body>
+</html>

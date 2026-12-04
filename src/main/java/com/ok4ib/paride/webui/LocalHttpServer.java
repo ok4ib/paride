@@ -8,7 +8,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Objects;
 
-public final class LocalHttpServer {
+public final class LocalHttpServer implements AutoCloseable{
 
     private final HttpServer server;
 
@@ -35,5 +35,14 @@ public final class LocalHttpServer {
 
     public int getPort() {
         return server.getAddress().getPort();
+    }
+    
+    public InetAddress getBoundAddress() {
+        return server.getAddress().getAddress();
+    }
+
+    @Override
+    public void close() {
+        server.stop(0);
     }
 }

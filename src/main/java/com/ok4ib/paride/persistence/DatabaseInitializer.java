@@ -79,7 +79,7 @@ public final class DatabaseInitializer {
 				    retry_after TEXT,
 				    parsing_format TEXT CHECK(parsing_format IN ('ATOM', 'RSS', 'XPATH', 'UNKNOWN')),
 				    entry_count INTEGER DEFAULT 0,
-				    partial_recovery INTEGER DEFAULT 0,
+				    incomplete_document INTEGER DEFAULT 0,
 				    FOREIGN KEY (subscription_id) REFERENCES subscriptions(id) ON DELETE CASCADE
 				);
 				""";

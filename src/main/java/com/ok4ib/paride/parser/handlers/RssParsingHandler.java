@@ -52,7 +52,7 @@ public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler
 	private RssFeedBuilder feedBuilder;
 	private RssChannelBuilder channelBuilder;
 	private RssItemBuilder itemBuilder;
-	private boolean partialRecovery = true;
+	private boolean incompleteDocument = true;
 
 	@Override
 	protected void onElementStart(String uri, String localName, String qName, RssElement element, RssElement parent,
@@ -166,7 +166,7 @@ public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler
 			channelBuilder = null;
 		}
 		case RSS -> {
-			this.partialRecovery = false;
+			this.incompleteDocument = false;
 		}
 		default -> {
 		}
@@ -190,6 +190,6 @@ public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler
 	public ParsingReport getReport() {
 		int entryCount = getParsedData().map(feed -> feed.channel().items().size()).orElse(0);
 
-		return new ParsingReport(ParsingMethod.RSS, partialRecovery, entryCount);
+		return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount);
 	}
 }

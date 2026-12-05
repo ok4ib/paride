@@ -4,7 +4,7 @@ import com.ok4ib.paride.model.ParsingMethod;
 
 public record ParsingReport(
         ParsingMethod detectedMethod,
-        boolean partialRecovery,
+        boolean incompleteDocument,
         int numberOfEntries
 ) {
     

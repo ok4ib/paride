@@ -75,12 +75,12 @@ public final class AtomParsingHandler extends XmlParsingHandler<AtomParsingHandl
 	private AtomEntryBuilder entryBuilder;
 
 	/**
-	 * Indicates whether the parsing result may represent a partial recovery.
+	 * Indicates whether the parsing result may represent a partial document.
 	 *
 	 * <p>Initialized to {@code true} and set to {@code false} when the
 	 * closing Atom feed element is successfully processed.
 	 */
-	private boolean partialRecovery = true;
+	private boolean incompleteDocument = true;
 
 	/**
 	 * Handles attributes of Atom elements when they are encountered.
@@ -249,7 +249,7 @@ public final class AtomParsingHandler extends XmlParsingHandler<AtomParsingHandl
 			entryBuilder = null;
 		}
 
-		case FEED -> partialRecovery = false;
+		case FEED -> incompleteDocument = false;
 		default -> {
 		}
 		}
@@ -289,7 +289,7 @@ public final class AtomParsingHandler extends XmlParsingHandler<AtomParsingHandl
 	@Override
 	public ParsingReport getReport() {
 		int entryCount = getParsedData().map(feed -> feed.entries().size()).orElse(0);
-		return new ParsingReport(ParsingMethod.ATOM, partialRecovery, entryCount);
+		return new ParsingReport(ParsingMethod.ATOM, incompleteDocument, entryCount);
 	}
 
 

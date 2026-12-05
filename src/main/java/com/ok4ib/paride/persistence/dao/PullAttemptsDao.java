@@ -38,7 +38,7 @@ public final class PullAttemptsDao {
                 retry_after,
                 parsing_format,
                 entry_count,
-                partial_recovery
+                incomplete_document
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
@@ -76,7 +76,7 @@ public final class PullAttemptsDao {
 
             stmt.setString(12, parsingReport.detectedMethod().name());
             stmt.setInt(13, parsingReport.numberOfEntries());
-            stmt.setInt(14, parsingReport.partialRecovery() ? 1 : 0);
+            stmt.setInt(14, parsingReport.incompleteDocument() ? 1 : 0);
 
             stmt.executeUpdate();
 

@@ -12,14 +12,29 @@ import com.ok4ib.paride.parser.rss.RssFeedBuilder;
 import com.ok4ib.paride.parser.rss.RssItemBuilder;
 
 /**
- * SAX handler that parses RSS 2.0 feeds into the native RSS model.
+ * SAX handler that parses RSS 2.0 documents into the native RSS model.
  * <p>
- * Supports the {@code content:encoded} extension and partial recovery
- * when parsing an incomplete XML document.
+ * Recognizes RSS channel and item elements, including their titles, links,
+ * descriptions and publication dates. Also supports the {@code content:encoded}
+ * extension defined by the RSS Content Module.
+ * <p>
+ * Elements are identified using their local names, namespace URIs and parent
+ * elements to distinguish RSS elements from extensions that may use the same
+ * local names.
+ * <p>
+ * Supports partial parsing when the XML document is incomplete, allowing
+ * successfully parsed channel and item data to be retained.
  */
 public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler.RssElement, RssFeed> {
 	private static final String CONTENT_NAMESPACE = "http://purl.org/rss/1.0/modules/content/";
 	
+	
+	/**
+	 * Identifies the RSS elements recognized by this handler.
+	 * <p>
+	 * Each constant represents a specific element in the RSS document structure.
+	 * {@code OTHER} identifies elements that are not handled
+	 */
 	enum RssElement {
 		RSS,
 		RSS_CHANNEL,

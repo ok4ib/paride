@@ -31,7 +31,7 @@ public final class WebRouter {
 	}
 
 	private void registerRoutes() {
-        register("/", new HomeHandler(entriesService));
+        register("/", new HomeHandler(entriesService, subscriptionService));
         register("/css/base.css", new StaticFileHandler("/css/base.css", "text/css; charset=UTF-8"));
         register("/css/reader.css", new StaticFileHandler("/css/reader.css", "text/css; charset=UTF-8"));
         register("/css/subscriptions.css", new StaticFileHandler("/css/subscriptions.css", "text/css; charset=UTF-8"));

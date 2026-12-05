@@ -8,9 +8,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import com.ok4ib.paride.model.entry.StoredWebEntry;
+import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.EntriesService;
+import com.ok4ib.paride.service.SubscriptionService;
 import com.ok4ib.paride.webui.cache.TemplatePageCache;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -23,25 +26,17 @@ public final class HomeHandler extends BaseHandler {
                     .withZone(ZoneId.systemDefault());
 
     private final EntriesService entriesService;
-    private final Map<Long, String> subscriptionTitles;
+    private final SubscriptionService subscriptionService;
 
-    public HomeHandler(EntriesService entriesService) {
-        this(entriesService, Map.of());
-    }
+	public HomeHandler(EntriesService entriesService, SubscriptionService subscriptionService) {
 
-    public HomeHandler(
-            EntriesService entriesService,
-            Map<Long, String> subscriptionTitles) {
+		this.entriesService = Objects.requireNonNull(entriesService, "entriesService cannot be null");
 
-        this.entriesService = Objects.requireNonNull(
-                entriesService,
-                "entriesService cannot be null"
-        );
-
-        this.subscriptionTitles = subscriptionTitles != null
-                ? Map.copyOf(subscriptionTitles)
-                : Map.of();
-    }
+		this.subscriptionService = Objects.requireNonNull(
+		        subscriptionService,
+		        "subscriptionService cannot be null"
+		);
+	}
 
     @Override
     public void handle(HttpExchange exchange) throws Exception {
@@ -59,9 +54,17 @@ public final class HomeHandler extends BaseHandler {
 
         List<StoredWebEntry> unreadEntries =
                 entriesService.loadUnreadPage(page, PAGE_SIZE);
+        
+        Map<Long, String> subscriptionTitles =
+                subscriptionService.getAllSubscriptions()
+                        .stream()
+                        .collect(Collectors.toMap(
+                                SavedSubscription::id,
+                                subscription -> Objects.toString(subscription.title(), "")
+                        ));
 
         String htmlTemplate = TemplatePageCache.getPage("home.html");
-        String articleRowsHtml = renderArticleRows(unreadEntries);
+        String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles);
 
         String finalHtml = htmlTemplate.replace(
                 "{{articleRows}}",
@@ -71,7 +74,7 @@ public final class HomeHandler extends BaseHandler {
         sendHtml(exchange, 200, finalHtml);
     }
 
-    private String renderArticleRows(List<StoredWebEntry> entries) {
+    private String renderArticleRows(List<StoredWebEntry> entries, Map<Long, String> subscriptionTitles) {
         if (entries == null || entries.isEmpty()) {
             return "<p class=\"empty-state\">Nessun articolo non letto al momento.</p>";
         }
@@ -91,7 +94,8 @@ public final class HomeHandler extends BaseHandler {
                     : null;
 
             String sourceLabel = resolveSourceLabel(
-                    entry.subscriptionId().value()
+                    entry.subscriptionId().value(),
+                    subscriptionTitles
             );
 
             String relativeTime = formatRelativeTime(
@@ -149,7 +153,9 @@ public final class HomeHandler extends BaseHandler {
         return "Articolo senza titolo";
     }
 
-    private String resolveSourceLabel(long subscriptionId) {
+    private String resolveSourceLabel(
+            long subscriptionId,
+            Map<Long, String> subscriptionTitles) {
         String title = subscriptionTitles.get(subscriptionId);
 
         if (title != null && !title.isBlank()) {

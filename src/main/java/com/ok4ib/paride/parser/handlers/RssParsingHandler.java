@@ -55,7 +55,7 @@ public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler
 
 	@Override
 	protected RssElement resolveElement(String uri, String localName, RssElement parent) {
-
+		
 		return switch (localName) {
 
 		case "rss" -> parent == null ? RssElement.RSS : RssElement.OTHER;
@@ -70,11 +70,17 @@ public final class RssParsingHandler extends XmlParsingHandler<RssParsingHandler
 		default -> RssElement.OTHER;
 		};
 
-		case "link" -> switch (parent) {
-		case RSS_CHANNEL -> RssElement.RSS_CHANNEL_LINK;
-		case RSS_CHANNEL_ITEM -> RssElement.RSS_CHANNEL_ITEM_LINK;
-		default -> RssElement.OTHER;
-		};
+		case "link" -> {
+		    if (!uri.isEmpty()) {
+		        yield RssElement.OTHER;
+		    }
+
+		    yield switch (parent) {
+		        case RSS_CHANNEL -> RssElement.RSS_CHANNEL_LINK;
+		        case RSS_CHANNEL_ITEM -> RssElement.RSS_CHANNEL_ITEM_LINK;
+		        default -> RssElement.OTHER;
+		    };
+		}
 
 		case "encoded" ->
         CONTENT_NAMESPACE.equals(uri) && parent == RssElement.RSS_CHANNEL_ITEM

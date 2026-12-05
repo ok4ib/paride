@@ -4,12 +4,16 @@ package com.ok4ib.paride.service;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.http.HttpHeaders;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +35,7 @@ import com.ok4ib.paride.persistence.DatabaseInitializer;
 import com.ok4ib.paride.persistence.dao.EntriesDao;
 import com.ok4ib.paride.persistence.dao.PullAttemptsDao;
 import com.ok4ib.paride.persistence.dao.SubscriptionsDao;
+import com.ok4ib.paride.webui.LocalHttpServer;
 
 class SubscriptionServiceIT {
 
@@ -101,6 +106,69 @@ class SubscriptionServiceIT {
         SavedSubscription persisted = findSubscription(saved.id());
 
         assertEquals(SOURCE_URI, persisted.sourceUri());
+    }
+    
+    @Test
+    void shouldPersistWebsiteUrlAfterPreviewAndConfirmation() throws Exception {
+        try (LocalHttpServer server = createFeedServer()) {
+            server.start();
+
+            WebSourceUri sourceUri = createFeedUri(server);
+
+            var preview = service.previewSubscription(
+                sourceUri,
+                new SubscriptionOptions(null, null)
+            );
+
+            var confirmation = service.confirmSubscription(
+                preview.token(),
+                new SubscriptionOptions(null, null)
+            );
+
+            assertTrue(confirmation.isPresent());
+
+            SavedSubscription persisted = findSubscriptionByUri(sourceUri);
+
+            assertEquals(WEBSITE_URI, persisted.websiteUrl());
+        }
+    }
+    
+    private LocalHttpServer createFeedServer() throws IOException {
+        LocalHttpServer server = new LocalHttpServer(
+            InetAddress.getByName("127.0.0.1"),
+            0
+        );
+
+        server.registerContext("/feed.xml", exchange -> {
+            byte[] response = FEED_XML.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                "Content-Type",
+                "application/rss+xml; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, response.length);
+
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(response);
+            }
+        });
+
+        return server;
+    }
+    
+    private SavedSubscription findSubscriptionByUri(WebSourceUri uri) {
+        return service.getAllSubscriptions()
+            .stream()
+            .filter(subscription -> subscription.sourceUri().equals(uri))
+            .findFirst()
+            .orElseThrow();
+    }
+    
+    private WebSourceUri createFeedUri(LocalHttpServer server) {
+        return WebSourceUri.parse(
+            "http://127.0.0.1:" + server.getPort() + "/feed.xml"
+        );
     }
 
     private SavedSubscription subscribeFeed() throws Exception {

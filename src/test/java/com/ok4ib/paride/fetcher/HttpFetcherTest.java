@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.ok4ib.paride.fetcher.exceptions.HttpFetchException;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -162,6 +163,93 @@ class HttpFetcherTest {
 
 	    } finally {
 	        server.stop(0);
+	    }
+	}
+	
+	@Test
+	void shouldRejectResponseBodyExceedingMaxSize() throws IOException {
+	    HttpServer server = HttpServer.create(
+	            new InetSocketAddress("127.0.0.1", 0), 0);
+
+	    byte[] body = "This response exceeds the limit".getBytes();
+
+	    server.createContext("/feed", exchange -> {
+	        exchange.sendResponseHeaders(200, body.length);
+	        exchange.getResponseBody().write(body);
+	        exchange.close();
+	    });
+
+	    server.start();
+
+	    try {
+	        String address = "http://127.0.0.1:"
+	                + server.getAddress().getPort() + "/feed";
+
+	        HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 10);
+
+	        try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+	            assertThrows(
+	                    IOException.class,
+	                    () -> attempt.bodyInputStream().readAllBytes()
+	            );
+	        }
+
+	    } finally {
+	        server.stop(0);
+	    }
+	}
+	
+	@Test
+	void shouldAcceptResponseBodyWithinMaxSize() throws IOException {
+	    HttpServer server = HttpServer.create(
+	            new InetSocketAddress("127.0.0.1", 0), 0);
+
+	    byte[] body = "Hello Paride".getBytes();
+
+	    server.createContext("/feed", exchange -> {
+	        exchange.sendResponseHeaders(200, body.length);
+	        exchange.getResponseBody().write(body);
+	        exchange.close();
+	    });
+
+	    server.start();
+
+	    try {
+	        String address = "http://127.0.0.1:"
+	                + server.getAddress().getPort() + "/feed";
+
+	        HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), body.length);
+
+	        try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+	            assertArrayEquals(
+	                    body,
+	                    attempt.bodyInputStream().readAllBytes()
+	            );
+	        }
+
+	    } finally {
+	        server.stop(0);
+	    }
+	}
+	
+	@Test
+	void shouldRestoreInterruptStatusWhenRequestIsInterrupted() {
+	    HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
+
+	    Thread.currentThread().interrupt();
+
+	    try {
+	        HttpFetchException exception = assertThrows(
+	                HttpFetchException.class,
+	                () -> fetcher.fetch(
+	                        WebSourceUri.parse("http://127.0.0.1:8080/feed"))
+	        );
+
+	        assertInstanceOf(InterruptedException.class, exception.getCause());
+	        assertTrue(Thread.currentThread().isInterrupted());
+
+	    } finally {
+	        Thread.interrupted();
 	    }
 	}
 }

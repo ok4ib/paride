@@ -67,13 +67,10 @@ public final class Application {
 
             server.start();
 
-            System.out.println(
-                    "Web UI attiva e pronta su: http://0.0.0.0:"
-                    + server.getPort() + "/"
-            );
+			System.out.println("Web UI active on http://127.0.0.1:" + server.getPort() + "/");
 
         } catch (Exception e) {
-            System.err.println("Errore critico durante l'avvio di Paride:");
+            System.err.println("Critical Error during Paride startup:");
             e.printStackTrace();
             System.exit(1);
         }

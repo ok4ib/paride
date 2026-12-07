@@ -106,18 +106,20 @@ public class HttpFetcher {
 	 * @throws HttpFetchException if execution is interrupted, invalid, or fails at
 	 *                            the transport level
 	 */
-    private HttpResponse<InputStream> executeRequest(HttpRequest request) throws HttpFetchException {
-        try {
-            return client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new HttpFetchException("The request operation was interrupted", e);
-        } catch (IllegalArgumentException e) {
-        	throw new HttpFetchException("The given request was not properly built", e);
-        } catch (IOException e) {
-            throw toTransportException(e);
-        }
-    }
+	private HttpResponse<InputStream> executeRequest(HttpRequest request) throws HttpFetchException {
+		try {
+			return client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new HttpFetchException("The request operation was interrupted", e);
+		} catch (UnresolvedAddressException e) {
+			throw new HostResolutionException("Unable to resolve the server hostname", e);
+		} catch (IllegalArgumentException e) {
+			throw new HttpFetchException("The given request was not properly built", e);
+		} catch (IOException e) {
+			throw toTransportException(e);
+		}
+	}
 
 	/**
 	 * Maps transport-level {@link IOException}s from {@link HttpClient} into domain

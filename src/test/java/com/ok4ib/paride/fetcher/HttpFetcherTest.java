@@ -22,6 +22,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandler;
 import java.net.http.HttpResponse.PushPromiseHandler;
 import java.net.http.HttpTimeoutException;
+import java.nio.channels.UnresolvedAddressException;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Optional;
@@ -427,5 +428,37 @@ class HttpFetcherTest {
 		assertSame(cause, exception.getCause());
 	}
 
+	@Test
+	void shouldWrapUnresolvedAddressException() {
+		UnresolvedAddressException cause = new UnresolvedAddressException();
+
+		HttpClient client = new FailingHttpClient(cause);
+		HttpFetcher fetcher = new HttpFetcher(client, 1024);
+
+		HostResolutionException exception = assertThrows(HostResolutionException.class,
+				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
+
+		assertEquals("Unable to resolve the server hostname", exception.getMessage());
+		assertSame(cause, exception.getCause());
+	}
 	
+	@Test
+	void shouldWrapUnresolvedAddressExceptionAsNestedCause() {
+	    UnresolvedAddressException addressCause =
+	            new UnresolvedAddressException();
+
+	    IOException cause =
+	            new IOException("Simulated I/O failure", addressCause);
+
+	    HttpClient client = new FailingHttpClient(cause);
+	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
+
+	    HostResolutionException exception = assertThrows(
+	            HostResolutionException.class,
+	            () -> fetcher.fetch(
+	                    WebSourceUri.parse("http://localhost/feed"))
+	    );
+
+	    assertSame(cause, exception.getCause());
+	}
 }

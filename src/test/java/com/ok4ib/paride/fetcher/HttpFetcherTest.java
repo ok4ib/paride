@@ -11,6 +11,7 @@ import com.ok4ib.paride.model.WebSourceUri;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.Authenticator;
+import java.net.ConnectException;
 import java.net.CookieHandler;
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
@@ -31,6 +32,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLParameters;
 
 class HttpFetcherTest {
@@ -459,6 +461,45 @@ class HttpFetcherTest {
 	                    WebSourceUri.parse("http://localhost/feed"))
 	    );
 
+	    assertSame(cause, exception.getCause());
+	}
+	
+	@Test
+	void shouldWrapConnectException() {
+	    ConnectException cause =
+	            new ConnectException("Simulated connection failure");
+
+	    HttpClient client = new FailingHttpClient(cause);
+	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
+
+	    HttpTransportException exception = assertThrows(
+	            HttpTransportException.class,
+	            () -> fetcher.fetch(
+	                    WebSourceUri.parse("http://localhost/feed"))
+	    );
+
+	    assertEquals(
+	            "Unable to connect to the HTTP server",
+	            exception.getMessage()
+	    );
+	    assertSame(cause, exception.getCause());
+	}
+	
+	@Test
+	void shouldWrapSSLException() {
+	    SSLException cause =
+	            new SSLException("Simulated TLS failure");
+
+	    HttpClient client = new FailingHttpClient(cause);
+	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
+
+	    HttpTransportException exception = assertThrows(
+	            HttpTransportException.class,
+	            () -> fetcher.fetch(
+	                    WebSourceUri.parse("https://localhost/feed"))
+	    );
+
+	    assertEquals("TLS communication failed", exception.getMessage());
 	    assertSame(cause, exception.getCause());
 	}
 }

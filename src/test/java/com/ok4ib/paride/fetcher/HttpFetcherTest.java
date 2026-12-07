@@ -349,157 +349,156 @@ class HttpFetcherTest {
 
 	@Test
 	void shouldWrapIllegalArgumentException() {
-		IllegalArgumentException cause = new IllegalArgumentException("Invalid request");
+		IllegalArgumentException clientException = new IllegalArgumentException("Invalid request");
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HttpFetchException exception = assertThrows(HttpFetchException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertSame(cause, exception.getCause());
+		assertFetchThrows(
+	            clientException,
+	            HttpFetchException.class,
+	            "The given request was not properly built"
+	    );
 	}
 
 	@Test
 	void shouldWrapGenericIOException() {
-		IOException cause = new IOException("Simulated I/O failure");
+		IOException clientException = new IOException("Simulated I/O failure");
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HttpTransportException exception = assertThrows(HttpTransportException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertSame(cause, exception.getCause());
+		assertFetchThrows(
+	            clientException,
+	            HttpTransportException.class,
+	            "Error sending to or receiving from the HTTP server"
+	    );
 	}
 
 	@Test
 	void shouldWrapConnectionTimeoutException() {
-		HttpConnectTimeoutException cause = new HttpConnectTimeoutException("Simulated connection timeout");
+		HttpConnectTimeoutException clientException = new HttpConnectTimeoutException("Simulated connection timeout");
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HttpTransportException exception = assertThrows(HttpTransportException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertEquals("HTTP connection timed out", exception.getMessage());
-		assertSame(cause, exception.getCause());
+		assertFetchThrows(
+	            clientException,
+	            HttpTransportException.class,
+	            "HTTP connection timed out"
+	    );
 	}
 
 	@Test
 	void shouldWrapRequestTimeoutException() {
-		HttpTimeoutException cause = new HttpTimeoutException("Simulated request timeout");
+		HttpTimeoutException clientException = new HttpTimeoutException("Simulated request timeout");
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HttpTransportException exception = assertThrows(HttpTransportException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertEquals("HTTP request timed out", exception.getMessage());
-		assertSame(cause, exception.getCause());
+		assertFetchThrows(
+	            clientException,
+	            HttpTransportException.class,
+	            "HTTP request timed out"
+	    );
 	}
 
 	@Test
 	void shouldWrapUnknownHostException() {
-		UnknownHostException cause = new UnknownHostException("Simulated unknown host");
+		UnknownHostException clientException = new UnknownHostException("Simulated unknown host");
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HostResolutionException exception = assertThrows(HostResolutionException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertEquals("Unable to resolve the server hostname", exception.getMessage());
-		assertSame(cause, exception.getCause());
+	    assertFetchThrows(
+	            clientException,
+	            HostResolutionException.class,
+	            "Unable to resolve the server hostname"
+	    );
 	}
 
 	@Test
 	void shouldWrapUnknownHostExceptionAsNestedCause() {
 		UnknownHostException dnsCause = new UnknownHostException("Simulated unknown host");
 
-		IOException cause = new IOException("Simulated I/O failure", dnsCause);
+		IOException clientException = new IOException("Simulated I/O failure", dnsCause);
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
+		HttpFetchException exception = assertFetchThrows(
+	            clientException,
+	            HostResolutionException.class,
+	            "Unable to resolve the server hostname"
+	    );
 
-		HostResolutionException exception = assertThrows(HostResolutionException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertSame(cause, exception.getCause());
+	    assertSame(dnsCause, exception.getCause().getCause());
 	}
 
 	@Test
 	void shouldWrapUnresolvedAddressException() {
-		UnresolvedAddressException cause = new UnresolvedAddressException();
+		UnresolvedAddressException clientException = new UnresolvedAddressException();
 
-		HttpClient client = new FailingHttpClient(cause);
-		HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-		HostResolutionException exception = assertThrows(HostResolutionException.class,
-				() -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
-
-		assertEquals("Unable to resolve the server hostname", exception.getMessage());
-		assertSame(cause, exception.getCause());
+	    assertFetchThrows(
+	            clientException,
+	            HostResolutionException.class,
+	            "Unable to resolve the server hostname"
+	    );
 	}
 	
 	@Test
 	void shouldWrapUnresolvedAddressExceptionAsNestedCause() {
-	    UnresolvedAddressException addressCause =
-	            new UnresolvedAddressException();
+		UnresolvedAddressException addressCause = new UnresolvedAddressException();
 
-	    IOException cause =
-	            new IOException("Simulated I/O failure", addressCause);
+		IOException clientException = new IOException("Simulated I/O failure", addressCause);
 
-	    HttpClient client = new FailingHttpClient(cause);
-	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-	    HostResolutionException exception = assertThrows(
+	    HttpFetchException exception = assertFetchThrows(
+	            clientException,
 	            HostResolutionException.class,
-	            () -> fetcher.fetch(
-	                    WebSourceUri.parse("http://localhost/feed"))
+	            "Unable to resolve the server hostname"
 	    );
 
-	    assertSame(cause, exception.getCause());
+	    assertSame(addressCause, exception.getCause().getCause());
 	}
 	
 	@Test
 	void shouldWrapConnectException() {
-	    ConnectException cause =
-	            new ConnectException("Simulated connection failure");
+		ConnectException clientException = new ConnectException("Simulated connection failure");
 
-	    HttpClient client = new FailingHttpClient(cause);
-	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-	    HttpTransportException exception = assertThrows(
+	    assertFetchThrows(
+	            clientException,
 	            HttpTransportException.class,
-	            () -> fetcher.fetch(
-	                    WebSourceUri.parse("http://localhost/feed"))
+	            "Unable to connect to the HTTP server"
 	    );
-
-	    assertEquals(
-	            "Unable to connect to the HTTP server",
-	            exception.getMessage()
-	    );
-	    assertSame(cause, exception.getCause());
 	}
-	
+
 	@Test
 	void shouldWrapSSLException() {
-	    SSLException cause =
-	            new SSLException("Simulated TLS failure");
+		SSLException clientException = new SSLException("Simulated TLS failure");
 
-	    HttpClient client = new FailingHttpClient(cause);
+	    assertFetchThrows(
+	            clientException,
+	            HttpTransportException.class,
+	            "TLS communication failed"
+	    );
+	}
+	
+	/**
+	 * Verifies that {@link HttpFetcher#fetch(WebSourceUri)} throws the expected
+	 * exception when the HTTP client fails.
+	 *
+	 * <p>
+	 * Uses a {@link FailingHttpClient} to simulate the specified client exception
+	 * and verifies the type, message, and cause of the resulting
+	 * {@link HttpFetchException}.
+	 * </p>
+	 *
+	 * @param clientException       the exception to be thrown by the HTTP client
+	 * @param expectedExceptionType the expected type of the
+	 *                              {@link HttpFetchException}
+	 * @param expectedMessage       the expected message of the
+	 *                              {@link HttpFetchException}
+	 * @return the {@link HttpFetchException} thrown by
+	 *         {@link HttpFetcher#fetch(WebSourceUri)}
+	 */
+	private HttpFetchException assertFetchThrows(
+	        Exception clientException,
+	        Class<? extends HttpFetchException> expectedExceptionType,
+	        String expectedMessage) {
+
+	    HttpClient client = new FailingHttpClient(clientException);
 	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
 
-	    HttpTransportException exception = assertThrows(
-	            HttpTransportException.class,
-	            () -> fetcher.fetch(
-	                    WebSourceUri.parse("https://localhost/feed"))
+	    HttpFetchException exception = assertThrows(
+	            expectedExceptionType,
+	            () -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed"))
 	    );
 
-	    assertEquals("TLS communication failed", exception.getMessage());
-	    assertSame(cause, exception.getCause());
+	    assertEquals(expectedMessage, exception.getMessage());
+	    assertSame(clientException, exception.getCause());
+
+	    return exception;
 	}
 }

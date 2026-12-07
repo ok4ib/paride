@@ -72,4 +72,34 @@ class MessagesTest {
                 messages.format("subscription.articles.count", 3)
         );
     }
+    
+    @Test
+    void shouldFallbackToDefaultBundleInsteadOfJvmDefaultLocale() {
+        Locale originalLocale = Locale.getDefault();
+
+        try {
+            Locale.setDefault(Locale.ITALIAN);
+
+            Messages messages = new Messages(
+                    Locale.forLanguageTag("fr-FR")
+            );
+
+            assertEquals(
+                    "No unread articles at the moment.",
+                    messages.get("home.empty")
+            );
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
+    }
+    
+    @Test
+    void shouldFallbackToParentBundleWhenKeyIsMissing() {
+        Messages messages = new Messages(Locale.ITALIAN);
+
+        assertEquals(
+                "Fallback test message.",
+                messages.get("test.fallback.key")
+        );
+    }
 }

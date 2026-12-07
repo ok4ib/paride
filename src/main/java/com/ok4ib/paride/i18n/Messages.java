@@ -8,10 +8,13 @@ import java.util.ResourceBundle;
 
 /**
  * Provides access to localized application messages.
+ *
  * <p>
  * Messages are loaded from resource bundles according to the specified locale.
- * If no suitable locale-specific bundle is available, the default resource
- * bundle provides messages in English.
+ * If no matching locale-specific bundle is available, the default resource
+ * bundle provides messages in English. The JVM default locale is not used
+ * as a fallback.
+ * </p>
  */
 public final class Messages {
 
@@ -27,21 +30,27 @@ public final class Messages {
 	 * Creates a message provider for the specified locale.
 	 *
 	 * @param locale the locale used to select the resource bundle
-	 * @throws NullPointerException     if {@code locale} is null
-	 * @throws MissingResourceException if no suitable resource bundle can be found
+	 * @throws NullPointerException if {@code locale} is null
+	 * @throws MissingResourceException if the default resource bundle cannot be found
 	 */
 	public Messages(Locale locale) {
 		this.locale = Objects.requireNonNull(locale, "locale cannot be null");
 
-		this.bundle = ResourceBundle.getBundle(BUNDLE_NAME, locale);
+		this.bundle = ResourceBundle.getBundle(
+		        BUNDLE_NAME,
+		        locale,
+		        ResourceBundle.Control.getNoFallbackControl(
+		                ResourceBundle.Control.FORMAT_DEFAULT
+		        )
+		);
 	}
 
 	/**
 	 * Retrieves a localized message by its key.
 	 *
-	 * @param key the message key
-	 * @return the localized message associated with the key
-	 * @throws NullPointerException  if {@code key} is null
+	 * @param key the key identifying the message
+	 * @return the message associated with the specified key
+	 * @throws NullPointerException if {@code key} is null
 	 * @throws IllegalStateException if the specified key does not exist
 	 */
 	public String get(String key) {
@@ -56,14 +65,16 @@ public final class Messages {
 
 	/**
 	 * Retrieves and formats a localized message using the specified arguments.
+	 *
 	 * <p>
 	 * Formatting follows the {@link MessageFormat} conventions and uses the locale
 	 * associated with this instance.
+	 * </p>
 	 *
-	 * @param key       the message key
+	 * @param key the key identifying the message
 	 * @param arguments the arguments used to replace message placeholders
-	 * @return the formatted localized message
-	 * @throws NullPointerException  if {@code key} is null
+	 * @return the formatted message
+	 * @throws NullPointerException if {@code key} is null
 	 * @throws IllegalStateException if the specified key does not exist
 	 * @see MessageFormat
 	 */

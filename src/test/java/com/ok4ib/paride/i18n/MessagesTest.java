@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Locale;
+import java.util.MissingResourceException;
 
 import org.junit.jupiter.api.Test;
 
@@ -103,6 +104,75 @@ class MessagesTest {
         assertEquals(
                 "Default test message.",
                 messages.get("fallback.test.key")
+        );
+    }
+    
+    @Test
+    void shouldRejectNullLocale() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new Messages(null)
+        );
+    }
+    
+    @Test
+    void shouldRejectNullKey() {
+        Messages messages = new Messages(Locale.ITALIAN);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> messages.get(null)
+        );
+    }
+    
+    @Test
+    void shouldFormatNumbersAccordingToLocale() {
+        Messages messages = new Messages(
+                "i18n.test-messages",
+                Locale.ITALIAN
+        );
+
+        assertEquals(
+                "1.234,56",
+                messages.format("test.number.format", 1234.56)
+        );
+    }
+    
+    @Test
+    void shouldThrowExceptionWhenBundleDoesNotExist() {
+        assertThrows(
+                MissingResourceException.class,
+                () -> new Messages("i18n.nonexistent", Locale.ITALIAN)
+        );
+    }
+    
+    @Test
+    void shouldFormatMessagesWithStringArguments() {
+        Messages messages = new Messages("i18n.test-messages",Locale.ENGLISH);
+
+        assertEquals(
+                "Hello, Paride!",
+                messages.format("test.string.format", "Paride")
+        );
+    }
+    
+    @Test
+    void shouldFormatMessagesWithMultipleArguments() {
+        Messages messages = new Messages("i18n.test-messages",Locale.ENGLISH);
+
+        assertEquals(
+                "Hello, Paride! You have 3 new messages.",
+                messages.format("test.multiple.arguments", "Paride", 3)
+        );
+    }
+    
+    @Test
+    void shouldThrowExceptionWhenFormattingMissingKey() {
+        Messages messages = new Messages(Locale.ENGLISH);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> messages.format("home.nonexistent", "Paride")
         );
     }
 }

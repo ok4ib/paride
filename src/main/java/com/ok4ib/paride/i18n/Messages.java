@@ -27,22 +27,39 @@ public final class Messages {
 	private final ResourceBundle bundle;
 
 	/**
-	 * Creates a message provider for the specified locale.
+	 * Creates a message provider for the application's default resource bundle
+	 * and the specified locale.
 	 *
 	 * @param locale the locale used to select the resource bundle
 	 * @throws NullPointerException if {@code locale} is null
 	 * @throws MissingResourceException if the default resource bundle cannot be found
 	 */
 	public Messages(Locale locale) {
-		this.locale = Objects.requireNonNull(locale, "locale cannot be null");
+	    this(BUNDLE_NAME, locale);
+	}
+	
+	/**
+	 * Creates a message provider using the specified resource bundle and locale.
+	 *
+	 * <p>
+	 * The JVM default locale is not used as a fallback.
+	 * </p>
+	 *
+	 * @param bundleName the base name of the resource bundle
+	 * @param locale the locale used to select the resource bundle
+	 * @throws NullPointerException if {@code bundleName} or {@code locale} is null
+	 * @throws MissingResourceException if the resource bundle cannot be found
+	 */
+	Messages(String bundleName, Locale locale) {
+	    this.locale = Objects.requireNonNull(locale, "locale cannot be null");
 
-		this.bundle = ResourceBundle.getBundle(
-		        BUNDLE_NAME,
-		        locale,
-		        ResourceBundle.Control.getNoFallbackControl(
-		                ResourceBundle.Control.FORMAT_DEFAULT
-		        )
-		);
+	    this.bundle = ResourceBundle.getBundle(
+	            Objects.requireNonNull(bundleName, "bundleName cannot be null"),
+	            locale,
+	            ResourceBundle.Control.getNoFallbackControl(
+	                    ResourceBundle.Control.FORMAT_DEFAULT
+	            )
+	    );
 	}
 
 	/**

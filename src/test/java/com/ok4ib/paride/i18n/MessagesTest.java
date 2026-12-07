@@ -95,11 +95,14 @@ class MessagesTest {
     
     @Test
     void shouldFallbackToParentBundleWhenKeyIsMissing() {
-        Messages messages = new Messages(Locale.ITALIAN);
+        Messages messages = new Messages(
+                "i18n.test-messages",
+                Locale.ITALIAN
+        );
 
         assertEquals(
-                "Fallback test message.",
-                messages.get("test.fallback.key")
+                "Default test message.",
+                messages.get("fallback.test.key")
         );
     }
 }

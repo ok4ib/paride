@@ -30,7 +30,7 @@ public final class WebRouter {
 			) {
 		this.server = Objects.requireNonNull(server, "server cannot be null");
 		this.subscriptionService = Objects.requireNonNull(subscriptionService, "subscriptionService cannot be null");
-		this.entriesService = Objects.requireNonNull(entriesService, "subscriptionService cannot be null");
+		this.entriesService = Objects.requireNonNull(entriesService, "entriesService cannot be null");
 		this.localeResolver = Objects.requireNonNull(localeResolver, "localeResolver cannot be null");
 		registerRoutes();
 	}

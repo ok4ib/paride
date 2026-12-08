@@ -18,6 +18,7 @@ import com.ok4ib.paride.service.SubscriptionService;
 import com.ok4ib.paride.service.ValidationCache;
 import com.ok4ib.paride.model.entry.NewWebEntryFactory;
 import com.ok4ib.paride.webui.LocalHttpServer;
+import com.ok4ib.paride.webui.LocaleResolver;
 import com.ok4ib.paride.webui.WebRouter;
 
 public final class Application {
@@ -42,6 +43,7 @@ public final class Application {
             FeedEntryNormalizer feedEntryNormalizer = new FeedEntryNormalizer();
 
             EntryFingerprintService fingerprintService = new EntryFingerprintService();
+            LocaleResolver localeResolver = new LocaleResolver();
             NewWebEntryFactory newWebEntryFactory =
                     new NewWebEntryFactory(fingerprintService);
 
@@ -63,7 +65,7 @@ public final class Application {
                     new EntriesService(connectionFactory, entriesDao);
 
             LocalHttpServer server = new LocalHttpServer(InetAddress.getLoopbackAddress(), 0);
-            new WebRouter(server, subscriptionService, entriesService);
+            new WebRouter(server, subscriptionService, entriesService, localeResolver);
 
             server.start();
 

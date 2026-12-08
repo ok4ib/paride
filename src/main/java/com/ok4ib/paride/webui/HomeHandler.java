@@ -6,10 +6,12 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.model.entry.StoredWebEntry;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.EntriesService;
@@ -27,15 +29,20 @@ public final class HomeHandler extends BaseHandler {
 
     private final EntriesService entriesService;
     private final SubscriptionService subscriptionService;
+    private final LocaleResolver localeResolver;
 
-	public HomeHandler(EntriesService entriesService, SubscriptionService subscriptionService) {
+	public HomeHandler(
+			EntriesService entriesService,
+			SubscriptionService subscriptionService,
+			LocaleResolver localeResolver
+			) {
 
 		this.entriesService = Objects.requireNonNull(entriesService, "entriesService cannot be null");
-
 		this.subscriptionService = Objects.requireNonNull(
 		        subscriptionService,
 		        "subscriptionService cannot be null"
 		);
+		this.localeResolver = Objects.requireNonNull(localeResolver, "localeResolver cannot be null");
 	}
 
     @Override
@@ -47,6 +54,11 @@ public final class HomeHandler extends BaseHandler {
             exchange.sendResponseHeaders(405, -1);
             return;
         }
+        String acceptLanguage = exchange.getRequestHeaders()
+        		.getFirst("Accept-Language");
+        
+        Locale locale = localeResolver.resolve(acceptLanguage);
+        Messages messages = new Messages(locale);
 
         int page = parsePageParam(
                 exchange.getRequestURI().getRawQuery()
@@ -64,7 +76,7 @@ public final class HomeHandler extends BaseHandler {
                         ));
 
         String htmlTemplate = TemplatePageCache.getPage("home.html");
-        String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles);
+        String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles, messages);
 
         String finalHtml = htmlTemplate.replace(
                 "{{articleRows}}",
@@ -74,9 +86,15 @@ public final class HomeHandler extends BaseHandler {
         sendHtml(exchange, 200, finalHtml);
     }
 
-    private String renderArticleRows(List<StoredWebEntry> entries, Map<Long, String> subscriptionTitles) {
+    private String renderArticleRows(
+    		List<StoredWebEntry> entries,
+    		Map<Long, String> subscriptionTitles,
+    		Messages messages
+    		) {
         if (entries == null || entries.isEmpty()) {
-            return "<p class=\"empty-state\">Nessun articolo non letto al momento.</p>";
+            return "<p class=\"empty-state\">"
+            		+ escapeHtml(messages.get("home.empty"))
+            		+ "</p>";
         }
 
         StringBuilder sb = new StringBuilder();

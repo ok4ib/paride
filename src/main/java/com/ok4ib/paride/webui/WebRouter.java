@@ -20,18 +20,23 @@ public final class WebRouter {
     private final LocalHttpServer server;
     private final SubscriptionService subscriptionService;
     private final EntriesService entriesService;
+    private final LocaleResolver localeResolver;
 
-
-	public WebRouter(LocalHttpServer server, SubscriptionService subscriptionService, EntriesService entriesService) {
+	public WebRouter(
+			LocalHttpServer server,
+			SubscriptionService subscriptionService,
+			EntriesService entriesService,
+			LocaleResolver localeResolver
+			) {
 		this.server = Objects.requireNonNull(server, "server cannot be null");
 		this.subscriptionService = Objects.requireNonNull(subscriptionService, "subscriptionService cannot be null");
 		this.entriesService = Objects.requireNonNull(entriesService, "subscriptionService cannot be null");
-		
+		this.localeResolver = Objects.requireNonNull(localeResolver, "localeResolver cannot be null");
 		registerRoutes();
 	}
 
 	private void registerRoutes() {
-        register("/", new HomeHandler(entriesService, subscriptionService));
+        register("/", new HomeHandler(entriesService, subscriptionService, localeResolver));
         register("/css/base.css", new StaticFileHandler("/css/base.css", "text/css; charset=UTF-8"));
         register("/css/reader.css", new StaticFileHandler("/css/reader.css", "text/css; charset=UTF-8"));
         register("/css/subscriptions.css", new StaticFileHandler("/css/subscriptions.css", "text/css; charset=UTF-8"));

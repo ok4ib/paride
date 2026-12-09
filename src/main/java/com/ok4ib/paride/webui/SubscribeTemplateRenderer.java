@@ -21,7 +21,8 @@ public class SubscribeTemplateRenderer {
     }
 
     public String renderInitial() {
-        return render("", "", "","",  "", "", "", "", "Analizza feed");
+        return render("", "", "", "", "", "", "", "",
+                messages.get("subscribe.action.analyze"));
     }
 
     public String renderPreview(
@@ -38,8 +39,9 @@ public class SubscribeTemplateRenderer {
                         toBlankIfNull(preview != null ? preview.token() : null)));
 
         String cancelAction = """
-                <a href="/subscribe" class="btn-secondary">Annulla</a>
-                """;
+                <a href="/subscribe" class="btn-secondary">%s</a>
+                """.formatted(BaseHandler.escapeHtml(
+                        messages.get("subscribe.action.cancel")));
 
         PullAttempt attempt = preview.pullAttempt();
         MappedFeed mappedFeed = preview.mappedFeed();
@@ -63,7 +65,7 @@ public class SubscribeTemplateRenderer {
                 effectiveName,
                 effectiveWebsite,
                 uri,
-                "Conferma iscrizione"
+                messages.get("subscribe.action.confirm")
         );
     }
     
@@ -73,7 +75,7 @@ public class SubscribeTemplateRenderer {
                 <div class="error-alert">%s</div>
                 """.formatted(BaseHandler.escapeHtml(toBlankIfNull(errorMessage)));
 
-        return render(errorHtml, "", "", "", "",name, website, uri, "Analizza feed");
+        return render(errorHtml, "", "", "", "",name, website, uri, messages.get("subscribe.action.analyze"));
     }
 
     public String renderConfirmed(String name, String website, String uri, PullAttempt attempt) {

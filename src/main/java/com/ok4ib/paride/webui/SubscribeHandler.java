@@ -14,7 +14,7 @@ import com.ok4ib.paride.persistence.PersistenceException;
 import com.ok4ib.paride.service.SubscriptionService;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.ThrowableUtils;
-import com.ok4ib.paride.webui.cache.TemplatePageCache;
+import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 import com.sun.net.httpserver.HttpExchange;
 
 public class SubscribeHandler extends BaseHandler {
@@ -58,7 +58,7 @@ public class SubscribeHandler extends BaseHandler {
         String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
         Locale locale = localeResolver.resolve(acceptLanguage);
 
-        String template = TemplatePageCache.getPage(SUBSCRIBE_PAGE, locale);
+        String template = LocalizedPageCache.getPage(SUBSCRIBE_PAGE, locale);
         SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
 
         HandlerResponse response;

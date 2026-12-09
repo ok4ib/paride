@@ -16,7 +16,7 @@ import com.ok4ib.paride.model.entry.StoredWebEntry;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.EntriesService;
 import com.ok4ib.paride.service.SubscriptionService;
-import com.ok4ib.paride.webui.cache.TemplatePageCache;
+import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 import com.sun.net.httpserver.HttpExchange;
 
 public final class HomeHandler extends BaseHandler {
@@ -75,7 +75,7 @@ public final class HomeHandler extends BaseHandler {
                                 subscription -> Objects.toString(subscription.title(), "")
                         ));
 
-        String htmlTemplate = TemplatePageCache.getPage("home.html", locale);
+        String htmlTemplate = LocalizedPageCache.getPage("home.html", locale);
         String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles, messages);
 
         String finalHtml = htmlTemplate

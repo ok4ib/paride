@@ -9,7 +9,7 @@ import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.SubscriptionService;
-import com.ok4ib.paride.webui.cache.TemplatePageCache;
+import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 
 public final class SubscriptionsHandler extends BaseHandler {
 
@@ -44,7 +44,7 @@ public final class SubscriptionsHandler extends BaseHandler {
     private String handleGet(Locale locale) throws Exception{
         List<SavedSubscription> sources = subscriptionService.getAllSubscriptions();
         Messages messages = new Messages(locale);
-        String html = TemplatePageCache.getPage("subscriptions.html", locale)
+        String html = LocalizedPageCache.getPage("subscriptions.html", locale)
                 .replace("{{pageTitle}}", escapeHtml(messages.get("subscriptions.title")))
                 .replace("{{pageHeading}}", escapeHtml(messages.get("subscriptions.heading")))
                 .replace("{{subscriptionsRows}}", buildRowsHtml(sources, messages))

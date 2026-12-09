@@ -12,6 +12,18 @@ import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.HtmlUtils;
 
 public class SubscribeTemplateRenderer {
+	
+	private record RenderData(
+	        String errorMessageHtml,
+	        String httpReportHtml,
+	        String hiddenInputsHtml,
+	        String cancelActionHtml,
+	        boolean uriReadOnly,
+	        String name,
+	        String website,
+	        String uri,
+	        String buttonText
+	) {}
 
     private final String template;
     private final Messages messages;
@@ -22,8 +34,17 @@ public class SubscribeTemplateRenderer {
     }
 
     public String renderInitial() {
-        return render("", "", "", "", "", "", "", "",
-                messages.get("subscribe.action.analyze"));
+        return render(new RenderData(
+                "",
+                "",
+                "",
+                "",
+                false,
+                "",
+                "",
+                "",
+                messages.get("subscribe.action.analyze")
+        ));
     }
 
     public String renderPreview(
@@ -57,17 +78,17 @@ public class SubscribeTemplateRenderer {
                 ? website.trim()
                 : defaultWebsiteFromFeed(mappedFeed);
 
-        return render(
+        return render(new RenderData(
                 "",
                 reportHtml,
                 hiddenInputs,
                 cancelAction,
-                "readOnly",
+                true,
                 effectiveName,
                 effectiveWebsite,
                 uri,
                 messages.get("subscribe.action.confirm")
-        );
+        ));
     }
     
     
@@ -76,32 +97,26 @@ public class SubscribeTemplateRenderer {
                 <div class="error-alert">%s</div>
                 """.formatted(HtmlUtils.escape(toBlankIfNull(errorMessage)));
 
-        return render(errorHtml,
-        		"",
-        		"",
-        		"",
-        		"",
-        		name,
-        		website,
-        		uri,
-        		messages.get("subscribe.action.analyze"));
+        return render(new RenderData(
+                errorHtml,
+                "",
+                "",
+                "",
+                false,
+                name,
+                website,
+                uri,
+                messages.get("subscribe.action.analyze")
+        ));
     }
 
     private String render(
-            String errorMessageSection,
-            String reportSection,
-            String hiddenInputs,
-            String cancelAction,
-            String uriReadonlyAttr,
-            String inputValueName,
-            String inputValueWebsite,
-            String inputValueUri,
-            String buttonText
+            RenderData data
     ) {
     	return template
     	        .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("subscribe.title")))
     	        .replace("{{pageHeading}}", HtmlUtils.escape(messages.get("subscribe.heading")))
-    	        .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
+    	        .replace("{{errorMessageSection}}", toBlankIfNull(data.errorMessageHtml()))
     	        .replace("{{subscribeFormSource}}",
     	        		HtmlUtils.escape(messages.get("subscribe.form.source")))
     	        .replace("{{subscribeFormName}}",
@@ -110,14 +125,14 @@ public class SubscribeTemplateRenderer {
     	        		HtmlUtils.escape(messages.get("subscribe.form.website")))
     	        .replace("{{subscribeFormNamePlaceholder}}",
     	        		HtmlUtils.escape(messages.get("subscribe.form.name.placeholder")))
-                .replace("{{reportSection}}", toBlankIfNull(reportSection))
-                .replace("{{hiddenInputs}}", toBlankIfNull(hiddenInputs))
-                .replace("{{cancelAction}}", toBlankIfNull(cancelAction))
-                .replace("{{uriReadonlyAttr}}", toBlankIfNull(uriReadonlyAttr))
-                .replace("{{inputValueName}}", HtmlUtils.escape(toBlankIfNull(inputValueName)))
-                .replace("{{inputValueWebsite}}", HtmlUtils.escape(toBlankIfNull(inputValueWebsite)))
-                .replace("{{inputValueUri}}", HtmlUtils.escape(toBlankIfNull(inputValueUri)))
-                .replace("{{buttonText}}", HtmlUtils.escape(toBlankIfNull(buttonText)));
+                .replace("{{reportSection}}", toBlankIfNull(data.httpReportHtml()))
+                .replace("{{hiddenInputs}}", toBlankIfNull(data.hiddenInputsHtml()))
+                .replace("{{cancelAction}}", toBlankIfNull(data.cancelActionHtml()))
+                .replace("{{uriReadonlyAttr}}", data.uriReadOnly() ? "readonly" : "")
+                .replace("{{inputValueName}}", HtmlUtils.escape(toBlankIfNull(data.name())))
+                .replace("{{inputValueWebsite}}", HtmlUtils.escape(toBlankIfNull(data.website())))
+                .replace("{{inputValueUri}}", HtmlUtils.escape(toBlankIfNull(data.uri())))
+                .replace("{{buttonText}}", HtmlUtils.escape(toBlankIfNull(data.buttonText())));
     }
 
     private String defaultTitleFromFeed(MappedFeed mappedFeed) {

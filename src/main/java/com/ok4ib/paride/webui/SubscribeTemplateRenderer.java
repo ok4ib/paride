@@ -144,7 +144,7 @@ public class SubscribeTemplateRenderer {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("<div class=\"report-box\">")
+        sb.append("<div class=\"http-report\">")
           .append("<table>")
           .append("<tbody>")
           .append("<tr><th>")

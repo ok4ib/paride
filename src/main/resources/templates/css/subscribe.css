@@ -149,7 +149,7 @@ button[type="submit"]:active,
     transform: translateY(1px);
 }
 
-.report-box {
+.http-report {
     margin-bottom: 18px;
     padding: 14px 18px;
     border-radius: var(--radius-box);
@@ -158,20 +158,20 @@ button[type="submit"]:active,
     font-weight: 600;
 }
 
-.report-box table {
+.http-report table {
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
 }
 
-.report-box th,
-.report-box td {
+.http-report th,
+.http-report td {
     padding: 4px 0;
     text-align: left;
     overflow-wrap: anywhere;
 }
 
-.report-box th {
+.http-report th {
     width: 35%;
     padding-right: 12px;
     font-weight: 700;

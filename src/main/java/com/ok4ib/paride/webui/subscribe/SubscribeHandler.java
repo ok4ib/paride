@@ -104,16 +104,11 @@ public class SubscribeHandler extends BaseHandler {
                 SubscriptionOptions invalidWebsiteOptions =
                         new SubscriptionOptions(name, null);
 
-                return new HandlerResponse(
-                        400,
-                        renderForm(
-                                renderer,
-                                invalidWebsiteOptions,
-                                rawUri,
-                                null,
-                                "L'URL del sito web non è valido."
-                        ),
-                        null
+                return badRequest(
+                        renderer,
+                        invalidWebsiteOptions,
+                        rawUri,
+                        "L'URL del sito web non è valido."
                 );
             }
         }
@@ -121,17 +116,12 @@ public class SubscribeHandler extends BaseHandler {
         SubscriptionOptions options = new SubscriptionOptions(name, parsedWebsite);
 
         if (rawUri.isBlank()) {
-            return new HandlerResponse(
-                    400,
-                    renderForm(
-                            renderer,
-                            options,
-                            rawUri,
-                            null,
-                            "Inserisci un URI valido per il feed."
-                    ),
-                    null
-            );
+        	return badRequest(
+        	        renderer,
+        	        options,
+        	        rawUri,
+        	        "Inserisci un URI valido per il feed."
+        	);
         }
 
         WebSourceUri parsedUri;
@@ -139,17 +129,12 @@ public class SubscribeHandler extends BaseHandler {
         try {
             parsedUri = WebSourceUri.parse(rawUri.trim());
         } catch (IllegalArgumentException e) {
-            return new HandlerResponse(
-                    400,
-                    renderForm(
-                            renderer,
-                            options,
-                            rawUri,
-                            null,
-                            "L'URI inserito non è valido."
-                    ),
-                    null
-            );
+        	return badRequest(
+        	        renderer,
+        	        options,
+        	        rawUri,
+        	        "L'URI inserito non è valido."
+        	);
         }
 
         if ("confirm".equals(action) && !token.isBlank()) {
@@ -177,16 +162,11 @@ public class SubscribeHandler extends BaseHandler {
                 );
             }
 
-            return new HandlerResponse(
-                    400,
-                    renderForm(
-                            renderer,
-                            options,
-                            parsedUri.toString(),
-                            null,
-                            "Anteprima scaduta, già usata o URI modificato: esegui una nuova analisi."
-                    ),
-                    null
+            return badRequest(
+                    renderer,
+                    options,
+                    parsedUri.toString(),
+                    "Anteprima scaduta, già usata o URI modificato: esegui una nuova analisi."
             );
 
         } catch (PersistenceException e) {
@@ -231,16 +211,11 @@ public class SubscribeHandler extends BaseHandler {
                             ? "Impossibile risolvere l'host: verifica l'URL, la connessione o il DNS."
                             : "Impossibile analizzare la sorgente: " + e.getMessage();
 
-            return new HandlerResponse(
-                    400,
-                    renderForm(
-                            renderer,
-                            options,
-                            parsedUri.toString(),
-                            null,
-                            errorMessage
-                    ),
-                    null
+            return badRequest(
+                    renderer,
+                    options,
+                    parsedUri.toString(),
+                    errorMessage
             );
         }
     }
@@ -270,5 +245,18 @@ public class SubscribeHandler extends BaseHandler {
         }
 
         return renderer.renderInitial();
+    }
+    
+    private HandlerResponse badRequest(
+            SubscribeTemplateRenderer renderer,
+            SubscriptionOptions options,
+            String uri,
+            String errorMessage
+    ) {
+        return new HandlerResponse(
+                400,
+                renderForm(renderer, options, uri, null, errorMessage),
+                null
+        );
     }
 }

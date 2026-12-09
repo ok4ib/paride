@@ -41,8 +41,8 @@ public final class WebRouter {
         register("/css/reader.css", new StaticFileHandler("/css/reader.css", "text/css; charset=UTF-8"));
         register("/css/subscriptions.css", new StaticFileHandler("/css/subscriptions.css", "text/css; charset=UTF-8"));
         register("/css/subscribe.css", new StaticFileHandler("/css/subscribe.css", "text/css; charset=UTF-8"));
-        register("/subscriptions", new SubscriptionsHandler(subscriptionService));
-        register("/subscribe", new SubscribeHandler(subscriptionService));
+        register("/subscriptions", new SubscriptionsHandler(subscriptionService, localeResolver));
+        register("/subscribe", new SubscribeHandler(subscriptionService, localeResolver));
     }
 
     private void register(String path, SafeHttpHandler handler) {

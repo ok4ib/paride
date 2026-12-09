@@ -1,6 +1,8 @@
 package com.ok4ib.paride.webui;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.ok4ib.paride.model.WebSourceUri;
@@ -11,9 +13,14 @@ import com.ok4ib.paride.webui.cache.TemplatePageCache;
 public final class SubscriptionsHandler extends BaseHandler {
 
     private final SubscriptionService subscriptionService;
-    
-    public SubscriptionsHandler(SubscriptionService subscriptionService) {
-        this.subscriptionService = subscriptionService;
+    private final LocaleResolver localeResolver;
+
+    public SubscriptionsHandler(
+            SubscriptionService subscriptionService,
+            LocaleResolver localeResolver
+    ) {
+        this.subscriptionService = Objects.requireNonNull(subscriptionService);
+        this.localeResolver = Objects.requireNonNull(localeResolver);
     }
 
     @Override
@@ -27,16 +34,17 @@ public final class SubscriptionsHandler extends BaseHandler {
             return;
         }
 
-        handleGet(exchange);
+		String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
+        Locale locale = localeResolver.resolve(acceptLanguage);
+        String html = handleGet(locale);
+        sendHtml(exchange, 200, html);
     }
     
-    private void handleGet(HttpExchange exchange) throws Exception{
+    private String handleGet(Locale locale) throws Exception{
         List<SavedSubscription> sources = subscriptionService.getAllSubscriptions();
-        // Carica il template dedicato alla lista
-        String template = TemplatePageCache.getPage("subscriptions.html");
-        String finalHtml = template.replace("{{subscriptionsRows}}", buildRowsHtml(sources));
+        String template = TemplatePageCache.getPage("subscriptions.html", locale);
+        return template.replace("{{subscriptionsRows}}", buildRowsHtml(sources));
 
-        sendHtml(exchange, 200, finalHtml);
     }
 
     private String buildRowsHtml(List<SavedSubscription> sources) {

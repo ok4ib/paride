@@ -1,5 +1,6 @@
 package com.ok4ib.paride.webui;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import com.ok4ib.paride.mapper.model.MappedFeed;
@@ -25,6 +26,7 @@ public class SubscribeTemplateRenderer {
             String uri,
             ValidationPreview preview) {
 
+        Objects.requireNonNull(preview, "preview cannot be null");
         String hiddenInputs = """
                 <input type="hidden" name="action" value="confirm">
                 <input type="hidden" name="token" value="%s">
@@ -35,8 +37,8 @@ public class SubscribeTemplateRenderer {
                 <a href="/subscribe" class="btn-secondary">Annulla</a>
                 """;
 
-        PullAttempt attempt = preview != null ? preview.pullAttempt() : null;
-        MappedFeed mappedFeed = preview != null ? preview.mappedFeed() : null;
+        PullAttempt attempt = preview.pullAttempt();
+        MappedFeed mappedFeed = preview.mappedFeed();
 
         String reportHtml = buildReportSection(attempt);
 
@@ -82,16 +84,17 @@ public class SubscribeTemplateRenderer {
         );
 
         String reportHtml = buildReportSection(attempt);
-        return template
-                .replace("{{errorMessageSection}}", successHtml)
-                .replace("{{reportSection}}", reportHtml)
-                .replace("{{hiddenInputs}}", "")
-                .replace("{{cancelAction}}", "")
-                .replace("{{uriReadonlyAttr}}", "")
-                .replace("{{inputValueName}}", "")
-                .replace("{{inputValueWebsite}}", "")
-                .replace("{{inputValueUri}}", "")
-                .replace("{{buttonText}}", BaseHandler.escapeHtml("Analizza feed"));
+        return render(
+                successHtml,
+                reportHtml,
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "Analizza feed"
+        );
     }
 
     private String render(
@@ -164,12 +167,14 @@ public class SubscribeTemplateRenderer {
     }
 
 
-    private <T> void appendOptionalRow(StringBuilder sb, String label, Optional<T> value) {
-        if (value == null) {
-            return;
-        }
+    private <T> void appendOptionalRow(
+            StringBuilder sb,
+            String label,
+            Optional<T> value) {
+
         value.ifPresent(v -> {
             String text = v.toString();
+
             if (!text.isBlank()) {
                 sb.append("<tr><th>")
                   .append(BaseHandler.escapeHtml(label))
@@ -179,7 +184,6 @@ public class SubscribeTemplateRenderer {
             }
         });
     }
-
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
     }

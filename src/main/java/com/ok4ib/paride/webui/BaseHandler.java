@@ -1,5 +1,6 @@
 package com.ok4ib.paride.webui;
 
+import com.ok4ib.paride.webui.subscribe.SubscribeHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
 import java.io.InputStream;

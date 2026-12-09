@@ -1,5 +1,5 @@
 
-package com.ok4ib.paride.webui;
+package com.ok4ib.paride.webui.subscribe;
 
 import java.io.IOException;
 import java.util.Locale;
@@ -14,6 +14,8 @@ import com.ok4ib.paride.persistence.PersistenceException;
 import com.ok4ib.paride.service.SubscriptionService;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.ThrowableUtils;
+import com.ok4ib.paride.webui.BaseHandler;
+import com.ok4ib.paride.webui.LocaleResolver;
 import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 import com.sun.net.httpserver.HttpExchange;
 

@@ -3,6 +3,7 @@ package com.ok4ib.paride.webui;
 import com.ok4ib.paride.persistence.PersistenceException;
 import com.ok4ib.paride.service.EntriesService;
 import com.ok4ib.paride.service.SubscriptionService;
+import com.ok4ib.paride.webui.subscribe.SubscribeHandler;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 

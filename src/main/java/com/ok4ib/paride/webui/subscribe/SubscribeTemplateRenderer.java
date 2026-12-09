@@ -1,4 +1,4 @@
-package com.ok4ib.paride.webui;
+package com.ok4ib.paride.webui.subscribe;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -13,75 +13,6 @@ import com.ok4ib.paride.util.HtmlUtils;
 
 public class SubscribeTemplateRenderer {
 	
-	private record RenderData(
-	        String errorMessageHtml,
-	        String httpReportHtml,
-	        String hiddenInputsHtml,
-	        String cancelActionHtml,
-	        boolean uriReadOnly,
-	        String name,
-	        String website,
-	        String uri,
-	        String buttonText
-	) {
-		private RenderData {
-		    Objects.requireNonNull(errorMessageHtml);
-		    Objects.requireNonNull(httpReportHtml);
-		    Objects.requireNonNull(hiddenInputsHtml);
-		    Objects.requireNonNull(cancelActionHtml);
-		    Objects.requireNonNull(name);
-		    Objects.requireNonNull(website);
-		    Objects.requireNonNull(uri);
-		    Objects.requireNonNull(buttonText);
-		}
-		
-		static RenderData initial(String buttonText) {
-	        return new RenderData(
-	                "", "", "", "", false,
-	                "", "", "", buttonText
-	        );
-	    }
-
-	    static RenderData preview(
-	            String reportHtml,
-	            String hiddenInputsHtml,
-	            String cancelActionHtml,
-	            String name,
-	            String website,
-	            String uri,
-	            String buttonText
-	    ) {
-	        return new RenderData(
-	                "",
-	                reportHtml,
-	                hiddenInputsHtml,
-	                cancelActionHtml,
-	                true,
-	                name,
-	                website,
-	                uri,
-	                buttonText
-	        );
-	    }
-
-	    static RenderData error(
-	            String errorMessageHtml,
-	            String name,
-	            String website,
-	            String uri,
-	            String buttonText
-	    ) {
-	        return new RenderData(
-	                errorMessageHtml,
-	                "", "", "", false,
-	                name,
-	                website,
-	                uri,
-	                buttonText
-	        );
-	    }
-	}
-
     private final String template;
     private final Messages messages;
     
@@ -91,7 +22,7 @@ public class SubscribeTemplateRenderer {
     }
 
     public String renderInitial() {
-        return render(RenderData.initial(messages.get("subscribe.action.analyze")));
+        return render(SubscribePageData.initial(messages.get("subscribe.action.analyze")));
     }
 
     public String renderPreview(
@@ -125,7 +56,7 @@ public class SubscribeTemplateRenderer {
                 ? website.trim()
                 : defaultWebsiteFromFeed(mappedFeed);
 
-        return render(RenderData.preview(
+        return render(SubscribePageData.preview(
                 reportHtml,
                 hiddenInputs,
                 cancelAction,
@@ -147,7 +78,7 @@ public class SubscribeTemplateRenderer {
                 <div class="error-alert">%s</div>
                 """.formatted(HtmlUtils.escape(toBlankIfNull(errorMessage)));
 
-        return render(RenderData.error(
+        return render(SubscribePageData.error(
                 errorHtml,
                 toBlankIfNull(name),
                 toBlankIfNull(website),
@@ -157,7 +88,7 @@ public class SubscribeTemplateRenderer {
     }
 
     private String render(
-            RenderData data
+            SubscribePageData data
     ) {
     	return template
     	        .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("subscribe.title")))

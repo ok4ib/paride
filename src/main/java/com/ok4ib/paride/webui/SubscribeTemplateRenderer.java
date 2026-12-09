@@ -75,32 +75,15 @@ public class SubscribeTemplateRenderer {
                 <div class="error-alert">%s</div>
                 """.formatted(BaseHandler.escapeHtml(toBlankIfNull(errorMessage)));
 
-        return render(errorHtml, "", "", "", "",name, website, uri, messages.get("subscribe.action.analyze"));
-    }
-
-    public String renderConfirmed(String name, String website, String uri, PullAttempt attempt) {
-        String resolvedName = hasText(name) ? name.trim() : toBlankIfNull(uri);
-        String successHtml = """
-                <div class="alert alert-success" role="status">
-                    Iscrizione completata per <strong>%s</strong> (%s).
-                </div>
-                """.formatted(
-                BaseHandler.escapeHtml(resolvedName),
-                BaseHandler.escapeHtml(toBlankIfNull(uri))
-        );
-
-        String reportHtml = buildReportSection(attempt);
-        return render(
-                successHtml,
-                reportHtml,
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                "Analizza feed"
-        );
+        return render(errorHtml,
+        		"",
+        		"",
+        		"",
+        		"",
+        		name,
+        		website,
+        		uri,
+        		messages.get("subscribe.action.analyze"));
     }
 
     private String render(

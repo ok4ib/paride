@@ -9,6 +9,7 @@ import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.SubscriptionService;
+import com.ok4ib.paride.util.HtmlUtils;
 import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 
 public final class SubscriptionsHandler extends BaseHandler {
@@ -45,12 +46,12 @@ public final class SubscriptionsHandler extends BaseHandler {
         List<SavedSubscription> sources = subscriptionService.getAllSubscriptions();
         Messages messages = new Messages(locale);
         String html = LocalizedPageCache.getPage("subscriptions.html", locale)
-                .replace("{{pageTitle}}", escapeHtml(messages.get("subscriptions.title")))
-                .replace("{{pageHeading}}", escapeHtml(messages.get("subscriptions.heading")))
+                .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("subscriptions.title")))
+                .replace("{{pageHeading}}", HtmlUtils.escape(messages.get("subscriptions.heading")))
                 .replace("{{subscriptionsRows}}", buildRowsHtml(sources, messages))
-                .replace("{{tableId}}", escapeHtml(messages.get("subscriptions.table.id")))
-                .replace("{{tableWebsite}}", escapeHtml(messages.get("subscriptions.table.website")))
-                .replace("{{tableParsingMethod}}", escapeHtml(messages.get("subscriptions.table.parsingMethod")));
+                .replace("{{tableId}}", HtmlUtils.escape(messages.get("subscriptions.table.id")))
+                .replace("{{tableWebsite}}", HtmlUtils.escape(messages.get("subscriptions.table.website")))
+                .replace("{{tableParsingMethod}}", HtmlUtils.escape(messages.get("subscriptions.table.parsingMethod")));
         return html;
 
     }
@@ -81,7 +82,7 @@ public final class SubscriptionsHandler extends BaseHandler {
     
     private String buildNameCellHtml(SavedSubscription source) {
 
-        String safeName = escapeHtml(
+        String safeName = HtmlUtils.escape(
                 source.title() != null ? source.title() : "-"
         );
 
@@ -96,14 +97,14 @@ public final class SubscriptionsHandler extends BaseHandler {
     
     private String buildIdCellHtml(SavedSubscription source) {
 
-        String safeId = escapeHtml(String.valueOf(source.id()));
+        String safeId = HtmlUtils.escape(String.valueOf(source.id()));
 
         return "<td>" + safeId + "</td>";
     }
     
     private String buildParsingMethodCellHtml(SavedSubscription source) {
 
-        String safeParsingMethod = escapeHtml(
+        String safeParsingMethod = HtmlUtils.escape(
                 String.valueOf(source.parsingMethod())
         );
 
@@ -112,7 +113,7 @@ public final class SubscriptionsHandler extends BaseHandler {
     
     private String buildWebsiteLinkHtml(WebSourceUri websiteUrl, String label) {
 
-        String safeWebsite = escapeHtml(websiteUrl.toString());
+        String safeWebsite = HtmlUtils.escape(websiteUrl.toString());
 
         return "<a href=\"" + safeWebsite
                 + "\" target=\"_blank\" rel=\"noopener noreferrer\">"
@@ -124,7 +125,7 @@ public final class SubscriptionsHandler extends BaseHandler {
 
         return "<tr>"
                 + "<td colspan=\"3\" class=\"empty-row\">"
-                + escapeHtml(messages.get("subscriptions.empty"))
+                + HtmlUtils.escape(messages.get("subscriptions.empty"))
                 + "</td>"
                 + "</tr>";
     }

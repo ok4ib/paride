@@ -9,25 +9,6 @@ import java.nio.charset.StandardCharsets;
 
 public abstract class BaseHandler implements SafeHttpHandler {
 
-	public static String escapeHtml(String input) {
-		if (input == null || input.isEmpty()) {
-			return "";
-		}
-		StringBuilder sb = new StringBuilder(input.length());
-		for (int i = 0; i < input.length(); i++) {
-			char c = input.charAt(i);
-			switch (c) {
-				case '&' -> sb.append("&amp;");
-				case '<' -> sb.append("&lt;");
-				case '>' -> sb.append("&gt;");
-				case '"' -> sb.append("&quot;");
-				case '\'' -> sb.append("&#39;");
-				default -> sb.append(c);
-			}
-		}
-		return sb.toString();
-	}
-
 	protected static String extractFormParam(String body, String paramName) {
 		if (body == null || body.isBlank() || paramName == null) {
 			return null;

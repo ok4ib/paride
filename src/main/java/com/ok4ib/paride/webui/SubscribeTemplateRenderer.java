@@ -9,6 +9,7 @@ import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.PullAttempt;
 import com.ok4ib.paride.model.http.HttpReport;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
+import com.ok4ib.paride.util.HtmlUtils;
 
 public class SubscribeTemplateRenderer {
 
@@ -35,12 +36,12 @@ public class SubscribeTemplateRenderer {
         String hiddenInputs = """
                 <input type="hidden" name="action" value="confirm">
                 <input type="hidden" name="token" value="%s">
-                """.formatted(BaseHandler.escapeHtml(
+                """.formatted(HtmlUtils.escape(
                         toBlankIfNull(preview.token())));
 
         String cancelAction = """
                 <a href="/subscribe" class="btn-secondary">%s</a>
-                """.formatted(BaseHandler.escapeHtml(
+                """.formatted(HtmlUtils.escape(
                         messages.get("subscribe.action.cancel")));
 
         PullAttempt attempt = preview.pullAttempt();
@@ -73,7 +74,7 @@ public class SubscribeTemplateRenderer {
     public String renderError(String name, String website, String uri, String errorMessage) {
         String errorHtml = """
                 <div class="error-alert">%s</div>
-                """.formatted(BaseHandler.escapeHtml(toBlankIfNull(errorMessage)));
+                """.formatted(HtmlUtils.escape(toBlankIfNull(errorMessage)));
 
         return render(errorHtml,
         		"",
@@ -98,25 +99,25 @@ public class SubscribeTemplateRenderer {
             String buttonText
     ) {
     	return template
-    	        .replace("{{pageTitle}}", BaseHandler.escapeHtml(messages.get("subscribe.title")))
-    	        .replace("{{pageHeading}}", BaseHandler.escapeHtml(messages.get("subscribe.heading")))
+    	        .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("subscribe.title")))
+    	        .replace("{{pageHeading}}", HtmlUtils.escape(messages.get("subscribe.heading")))
     	        .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
     	        .replace("{{subscribeFormSource}}",
-    	                BaseHandler.escapeHtml(messages.get("subscribe.form.source")))
+    	        		HtmlUtils.escape(messages.get("subscribe.form.source")))
     	        .replace("{{subscribeFormName}}",
-    	                BaseHandler.escapeHtml(messages.get("subscribe.form.name")))
+    	        		HtmlUtils.escape(messages.get("subscribe.form.name")))
     	        .replace("{{subscribeFormWebsite}}",
-    	                BaseHandler.escapeHtml(messages.get("subscribe.form.website")))
+    	        		HtmlUtils.escape(messages.get("subscribe.form.website")))
     	        .replace("{{subscribeFormNamePlaceholder}}",
-    	                BaseHandler.escapeHtml(messages.get("subscribe.form.name.placeholder")))
+    	        		HtmlUtils.escape(messages.get("subscribe.form.name.placeholder")))
                 .replace("{{reportSection}}", toBlankIfNull(reportSection))
                 .replace("{{hiddenInputs}}", toBlankIfNull(hiddenInputs))
                 .replace("{{cancelAction}}", toBlankIfNull(cancelAction))
                 .replace("{{uriReadonlyAttr}}", toBlankIfNull(uriReadonlyAttr))
-                .replace("{{inputValueName}}", BaseHandler.escapeHtml(toBlankIfNull(inputValueName)))
-                .replace("{{inputValueWebsite}}", BaseHandler.escapeHtml(toBlankIfNull(inputValueWebsite)))
-                .replace("{{inputValueUri}}", BaseHandler.escapeHtml(toBlankIfNull(inputValueUri)))
-                .replace("{{buttonText}}", BaseHandler.escapeHtml(toBlankIfNull(buttonText)));
+                .replace("{{inputValueName}}", HtmlUtils.escape(toBlankIfNull(inputValueName)))
+                .replace("{{inputValueWebsite}}", HtmlUtils.escape(toBlankIfNull(inputValueWebsite)))
+                .replace("{{inputValueUri}}", HtmlUtils.escape(toBlankIfNull(inputValueUri)))
+                .replace("{{buttonText}}", HtmlUtils.escape(toBlankIfNull(buttonText)));
     }
 
     private String defaultTitleFromFeed(MappedFeed mappedFeed) {
@@ -148,7 +149,7 @@ public class SubscribeTemplateRenderer {
           .append("<table>")
           .append("<tbody>")
           .append("<tr><th>")
-          .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.status")))
+          .append(HtmlUtils.escape(messages.get("subscribe.http-report.status")))
           .append("</th><td>")
           .append(report.statusCode())
           .append("</td></tr>");
@@ -156,9 +157,9 @@ public class SubscribeTemplateRenderer {
         appendOptionalRow(sb, messages.get("subscribe.http-report.redirected-to"), report.redirectedUrl());
         if (report.etag() != null && report.etag().filter(s -> !s.isBlank()).isPresent()) {
             sb.append("<tr><th>")
-              .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.etag")))
+              .append(HtmlUtils.escape(messages.get("subscribe.http-report.etag")))
               .append("</th><td>")
-              .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.present")))
+              .append(HtmlUtils.escape(messages.get("subscribe.http-report.present")))
               .append("</td></tr>");
         }
 
@@ -196,9 +197,9 @@ public class SubscribeTemplateRenderer {
 
             if (!text.isBlank()) {
                 sb.append("<tr><th>")
-                  .append(BaseHandler.escapeHtml(label))
+                  .append(HtmlUtils.escape(label))
                   .append("</th><td>")
-                  .append(BaseHandler.escapeHtml(text))
+                  .append(HtmlUtils.escape(text))
                   .append("</td></tr>");
             }
         });

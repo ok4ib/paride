@@ -16,6 +16,7 @@ import com.ok4ib.paride.model.entry.StoredWebEntry;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.EntriesService;
 import com.ok4ib.paride.service.SubscriptionService;
+import com.ok4ib.paride.util.HtmlUtils;
 import com.ok4ib.paride.webui.cache.LocalizedPageCache;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -79,8 +80,8 @@ public final class HomeHandler extends BaseHandler {
         String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles, messages);
 
         String finalHtml = htmlTemplate
-                .replace("{{pageTitle}}", escapeHtml(messages.get("home.title")))
-                .replace("{{pageHeading}}", escapeHtml(messages.get("home.heading")))
+                .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("home.title")))
+                .replace("{{pageHeading}}", HtmlUtils.escape(messages.get("home.heading")))
                 .replace("{{articleRows}}", articleRowsHtml);
 
         sendHtml(exchange, 200, finalHtml);
@@ -93,7 +94,7 @@ public final class HomeHandler extends BaseHandler {
     		) {
         if (entries == null || entries.isEmpty()) {
             return "<p class=\"empty-state\">"
-            		+ escapeHtml(messages.get("home.empty"))
+            		+ HtmlUtils.escape(messages.get("home.empty"))
             		+ "</p>";
         }
 
@@ -101,14 +102,14 @@ public final class HomeHandler extends BaseHandler {
 
         for (StoredWebEntry entry : entries) {
             String title = resolveEntryTitle(entry);
-            String safeTitle = escapeHtml(title);
+            String safeTitle = HtmlUtils.escape(title);
 
             String link = entry.data().link() != null
                     ? entry.data().link().toString()
                     : null;
 
             String safeHref = isHttpUrl(link)
-                    ? escapeHtml(link.trim())
+                    ? HtmlUtils.escape(link.trim())
                     : null;
 
             String sourceLabel = resolveSourceLabel(
@@ -121,7 +122,7 @@ public final class HomeHandler extends BaseHandler {
                     Instant.now()
             );
 
-            String metaText = escapeHtml(
+            String metaText = HtmlUtils.escape(
                     sourceLabel + " · " + relativeTime
             );
 

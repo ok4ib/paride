@@ -50,11 +50,7 @@ public final class TemplatePageCache {
 	    return pageHtml
 	            .replace(TOPBAR_PLACEHOLDER, localizeTopbar(messages))
 	            .replace("{{locale}}",
-	                    BaseHandler.escapeHtml(locale.toLanguageTag()))
-	            .replace("{{pageTitle}}",
-	                    BaseHandler.escapeHtml(messages.get("home.title")))
-	            .replace("{{pageHeading}}",
-	                    BaseHandler.escapeHtml(messages.get("home.heading")));
+	                    BaseHandler.escapeHtml(locale.toLanguageTag()));
 	}
 	
 	private static String localizeTopbar(Messages messages) {

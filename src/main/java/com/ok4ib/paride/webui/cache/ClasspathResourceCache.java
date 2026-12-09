@@ -8,16 +8,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
-public final class ResourceCache {
+public final class ClasspathResourceCache {
 
 	private static final Map<String, byte[]> CACHE = new ConcurrentHashMap<>();
 
-	private ResourceCache() {
+	private ClasspathResourceCache() {
 	}
 
 	public static byte[] getBytes(String resourcePath) {
 		String normalizedPath = validateAndNormalizePath(resourcePath);
-		return CACHE.computeIfAbsent(normalizedPath, ResourceCache::readBytesFromClasspath);
+		return CACHE.computeIfAbsent(normalizedPath, ClasspathResourceCache::readBytesFromClasspath);
 	}
 
 	public static String getString(String resourcePath) {
@@ -38,7 +38,7 @@ public final class ResourceCache {
 	}
 
 	private static byte[] readBytesFromClasspath(String path) {
-		try (InputStream inputStream = ResourceCache.class.getResourceAsStream(path)) {
+		try (InputStream inputStream = ClasspathResourceCache.class.getResourceAsStream(path)) {
 			if (inputStream == null) {
 				throw new IllegalStateException("Resource not found on classpath: " + path);
 			}

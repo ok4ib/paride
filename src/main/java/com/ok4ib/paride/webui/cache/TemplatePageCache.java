@@ -41,7 +41,7 @@ public final class TemplatePageCache {
 	
 	private static String loadLocalizedPage(String pageName, Locale locale) {
         Messages messages = new Messages(locale);
-		String pageHtml = ResourceCache.getString(TEMPLATES_DIR + pageName);
+		String pageHtml = ClasspathResourceCache.getString(TEMPLATES_DIR + pageName);
 		
         return localizePage(pageHtml, messages, locale);
     }
@@ -54,7 +54,7 @@ public final class TemplatePageCache {
 	}
 	
 	private static String localizeTopbar(Messages messages) {
-	    String topbarHtml = ResourceCache.getString(
+	    String topbarHtml = ClasspathResourceCache.getString(
 	            TEMPLATES_DIR + TOPBAR_TEMPLATE
 	    );
 

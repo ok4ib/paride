@@ -3,7 +3,7 @@ package com.ok4ib.paride.webui;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-import com.ok4ib.paride.webui.cache.ResourceCache;
+import com.ok4ib.paride.webui.cache.ClasspathResourceCache;
 import com.sun.net.httpserver.HttpExchange;
 
 public final class StaticFileHandler implements SafeHttpHandler {
@@ -39,7 +39,7 @@ public final class StaticFileHandler implements SafeHttpHandler {
 	private void handleGet(HttpExchange exchange) throws Exception {
 		byte[] fileBytes;
 		try {
-			fileBytes = ResourceCache.getBytes(classpathResourcePath);
+			fileBytes = ClasspathResourceCache.getBytes(classpathResourcePath);
 		} catch (IllegalStateException e) {
 			byte[] errorBytes = ("File statico non trovato: " + classpathResourcePath)
 					.getBytes(StandardCharsets.UTF_8);

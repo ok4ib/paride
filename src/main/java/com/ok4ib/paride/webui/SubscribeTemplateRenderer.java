@@ -23,7 +23,64 @@ public class SubscribeTemplateRenderer {
 	        String website,
 	        String uri,
 	        String buttonText
-	) {}
+	) {
+		private RenderData {
+		    Objects.requireNonNull(errorMessageHtml);
+		    Objects.requireNonNull(httpReportHtml);
+		    Objects.requireNonNull(hiddenInputsHtml);
+		    Objects.requireNonNull(cancelActionHtml);
+		    Objects.requireNonNull(name);
+		    Objects.requireNonNull(website);
+		    Objects.requireNonNull(uri);
+		    Objects.requireNonNull(buttonText);
+		}
+		
+		static RenderData initial(String buttonText) {
+	        return new RenderData(
+	                "", "", "", "", false,
+	                "", "", "", buttonText
+	        );
+	    }
+
+	    static RenderData preview(
+	            String reportHtml,
+	            String hiddenInputsHtml,
+	            String cancelActionHtml,
+	            String name,
+	            String website,
+	            String uri,
+	            String buttonText
+	    ) {
+	        return new RenderData(
+	                "",
+	                reportHtml,
+	                hiddenInputsHtml,
+	                cancelActionHtml,
+	                true,
+	                name,
+	                website,
+	                uri,
+	                buttonText
+	        );
+	    }
+
+	    static RenderData error(
+	            String errorMessageHtml,
+	            String name,
+	            String website,
+	            String uri,
+	            String buttonText
+	    ) {
+	        return new RenderData(
+	                errorMessageHtml,
+	                "", "", "", false,
+	                name,
+	                website,
+	                uri,
+	                buttonText
+	        );
+	    }
+	}
 
     private final String template;
     private final Messages messages;
@@ -34,17 +91,7 @@ public class SubscribeTemplateRenderer {
     }
 
     public String renderInitial() {
-        return render(new RenderData(
-                "",
-                "",
-                "",
-                "",
-                false,
-                "",
-                "",
-                "",
-                messages.get("subscribe.action.analyze")
-        ));
+        return render(RenderData.initial(messages.get("subscribe.action.analyze")));
     }
 
     public String renderPreview(
@@ -78,12 +125,10 @@ public class SubscribeTemplateRenderer {
                 ? website.trim()
                 : defaultWebsiteFromFeed(mappedFeed);
 
-        return render(new RenderData(
-                "",
+        return render(RenderData.preview(
                 reportHtml,
                 hiddenInputs,
                 cancelAction,
-                true,
                 effectiveName,
                 effectiveWebsite,
                 uri,
@@ -92,20 +137,21 @@ public class SubscribeTemplateRenderer {
     }
     
     
-    public String renderError(String name, String website, String uri, String errorMessage) {
+    public String renderError(
+            String name,
+            String website,
+            String uri,
+            String errorMessage
+    ) {
         String errorHtml = """
                 <div class="error-alert">%s</div>
                 """.formatted(HtmlUtils.escape(toBlankIfNull(errorMessage)));
 
-        return render(new RenderData(
+        return render(RenderData.error(
                 errorHtml,
-                "",
-                "",
-                "",
-                false,
-                name,
-                website,
-                uri,
+                toBlankIfNull(name),
+                toBlankIfNull(website),
+                toBlankIfNull(uri),
                 messages.get("subscribe.action.analyze")
         ));
     }

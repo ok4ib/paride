@@ -59,7 +59,7 @@ public class SubscribeHandler extends BaseHandler {
         Locale locale = localeResolver.resolve(acceptLanguage);
 
         String template = TemplatePageCache.getPage(SUBSCRIBE_PAGE, locale);
-        SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template);
+        SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
 
         HandlerResponse response;
 

@@ -1,8 +1,10 @@
 package com.ok4ib.paride.webui;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.PullAttempt;
 import com.ok4ib.paride.model.http.HttpReport;
@@ -11,9 +13,11 @@ import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 public class SubscribeTemplateRenderer {
 
     private final String template;
-
-    public SubscribeTemplateRenderer(String template) {
-        this.template = template;
+    private final Messages messages;
+    
+    public SubscribeTemplateRenderer(String template, Locale locale) {
+        this.template = Objects.requireNonNull(template);
+        this.messages = new Messages(Objects.requireNonNull(locale));
     }
 
     public String renderInitial() {
@@ -108,7 +112,11 @@ public class SubscribeTemplateRenderer {
             String inputValueUri,
             String buttonText
     ) {
-        return template
+    	return template
+    	        .replace("{{pageTitle}}", BaseHandler.escapeHtml(messages.get("subscribe.title")))
+    	        .replace("{{pageHeading}}", BaseHandler.escapeHtml(messages.get("subscribe.heading")))
+    	        .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
+
                 .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
                 .replace("{{reportSection}}", toBlankIfNull(reportSection))
                 .replace("{{hiddenInputs}}", toBlankIfNull(hiddenInputs))

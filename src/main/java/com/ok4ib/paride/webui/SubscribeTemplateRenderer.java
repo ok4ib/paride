@@ -116,8 +116,14 @@ public class SubscribeTemplateRenderer {
     	        .replace("{{pageTitle}}", BaseHandler.escapeHtml(messages.get("subscribe.title")))
     	        .replace("{{pageHeading}}", BaseHandler.escapeHtml(messages.get("subscribe.heading")))
     	        .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
-
-                .replace("{{errorMessageSection}}", toBlankIfNull(errorMessageSection))
+    	        .replace("{{subscribeFormSource}}",
+    	                BaseHandler.escapeHtml(messages.get("subscribe.form.source")))
+    	        .replace("{{subscribeFormName}}",
+    	                BaseHandler.escapeHtml(messages.get("subscribe.form.name")))
+    	        .replace("{{subscribeFormWebsite}}",
+    	                BaseHandler.escapeHtml(messages.get("subscribe.form.website")))
+    	        .replace("{{subscribeFormNamePlaceholder}}",
+    	                BaseHandler.escapeHtml(messages.get("subscribe.form.name.placeholder")))
                 .replace("{{reportSection}}", toBlankIfNull(reportSection))
                 .replace("{{hiddenInputs}}", toBlankIfNull(hiddenInputs))
                 .replace("{{cancelAction}}", toBlankIfNull(cancelAction))

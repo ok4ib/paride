@@ -36,7 +36,7 @@ public class SubscribeTemplateRenderer {
                 <input type="hidden" name="action" value="confirm">
                 <input type="hidden" name="token" value="%s">
                 """.formatted(BaseHandler.escapeHtml(
-                        toBlankIfNull(preview != null ? preview.token() : null)));
+                        toBlankIfNull(preview.token())));
 
         String cancelAction = """
                 <a href="/subscribe" class="btn-secondary">%s</a>
@@ -147,16 +147,36 @@ public class SubscribeTemplateRenderer {
         sb.append("<div class=\"report-box\">")
           .append("<table>")
           .append("<tbody>")
-          .append("<tr><th>Stato HTTP:</th><td>").append(report.statusCode()).append("</td></tr>");
+          .append("<tr><th>")
+          .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.status")))
+          .append("</th><td>")
+          .append(report.statusCode())
+          .append("</td></tr>");
 
-        appendOptionalRow(sb, "Reindirizzato a:", report.redirectedUrl());
+        appendOptionalRow(sb, messages.get("subscribe.http-report.redirected-to"), report.redirectedUrl());
         if (report.etag() != null && report.etag().filter(s -> !s.isBlank()).isPresent()) {
-            sb.append("<tr><th>ETag:</th><td>Presente</td></tr>");
+            sb.append("<tr><th>")
+              .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.etag")))
+              .append("</th><td>")
+              .append(BaseHandler.escapeHtml(messages.get("subscribe.http-report.present")))
+              .append("</td></tr>");
         }
-        appendOptionalRow(sb, "Last-Modified:", report.lastModified());
-        appendOptionalRow(sb, "Cache-Control:", report.cacheControl());
-        appendOptionalRow(sb, "Expires:", report.expires());
-        appendOptionalRow(sb, "Retry-After:", report.retryAfter());
+
+        appendOptionalRow(sb,
+                messages.get("subscribe.http-report.last-modified"),
+                report.lastModified());
+
+        appendOptionalRow(sb,
+                messages.get("subscribe.http-report.cache-control"),
+                report.cacheControl());
+
+        appendOptionalRow(sb,
+                messages.get("subscribe.http-report.expires"),
+                report.expires());
+
+        appendOptionalRow(sb,
+                messages.get("subscribe.http-report.retry-after"),
+                report.retryAfter());
 
         sb.append("</tbody>")
           .append("</table>")

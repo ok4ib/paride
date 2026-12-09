@@ -155,7 +155,7 @@ public class SubscribeTemplateRenderer {
           .append("</td></tr>");
 
         appendOptionalRow(sb, messages.get("subscribe.http-report.redirected-to"), report.redirectedUrl());
-        if (report.etag() != null && report.etag().filter(s -> !s.isBlank()).isPresent()) {
+        if (report.etag().filter(s -> !s.isBlank()).isPresent()) {
             sb.append("<tr><th>")
               .append(HtmlUtils.escape(messages.get("subscribe.http-report.etag")))
               .append("</th><td>")

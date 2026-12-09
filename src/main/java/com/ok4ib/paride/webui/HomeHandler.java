@@ -78,10 +78,11 @@ public final class HomeHandler extends BaseHandler {
         String htmlTemplate = TemplatePageCache.getPage("home.html");
         String articleRowsHtml = renderArticleRows(unreadEntries, subscriptionTitles, messages);
 
-        String finalHtml = htmlTemplate.replace(
-                "{{articleRows}}",
-                articleRowsHtml
-        );
+		String finalHtml = htmlTemplate
+				.replace("{{articleRows}}", articleRowsHtml)
+				.replace("{{locale}}", locale.toLanguageTag())
+				.replace("{{pageTitle}}", escapeHtml(messages.get("home.title")))
+		        .replace("{{pageHeading}}", escapeHtml(messages.get("home.heading")));
 
         sendHtml(exchange, 200, finalHtml);
     }

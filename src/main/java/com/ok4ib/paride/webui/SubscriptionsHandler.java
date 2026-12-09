@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 import com.sun.net.httpserver.HttpExchange;
+import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.service.SubscriptionService;
@@ -42,15 +43,22 @@ public final class SubscriptionsHandler extends BaseHandler {
     
     private String handleGet(Locale locale) throws Exception{
         List<SavedSubscription> sources = subscriptionService.getAllSubscriptions();
-        String template = TemplatePageCache.getPage("subscriptions.html", locale);
-        return template.replace("{{subscriptionsRows}}", buildRowsHtml(sources));
+        Messages messages = new Messages(locale);
+        String html = TemplatePageCache.getPage("subscriptions.html", locale)
+                .replace("{{pageTitle}}", escapeHtml(messages.get("subscriptions.title")))
+                .replace("{{pageHeading}}", escapeHtml(messages.get("subscriptions.heading")))
+                .replace("{{subscriptionsRows}}", buildRowsHtml(sources, messages))
+                .replace("{{tableId}}", escapeHtml(messages.get("subscriptions.table.id")))
+                .replace("{{tableWebsite}}", escapeHtml(messages.get("subscriptions.table.website")))
+                .replace("{{tableParsingMethod}}", escapeHtml(messages.get("subscriptions.table.parsingMethod")));
+        return html;
 
     }
 
-    private String buildRowsHtml(List<SavedSubscription> sources) {
+    private String buildRowsHtml(List<SavedSubscription> sources, Messages messages) {
 
         if (sources.isEmpty()) {
-            return buildEmptyRowHtml();
+            return buildEmptyRowHtml(messages);
         }
 
         StringBuilder builder = new StringBuilder();
@@ -112,11 +120,11 @@ public final class SubscriptionsHandler extends BaseHandler {
                 + "</a>";
     }
     
-    private String buildEmptyRowHtml() {
+    private String buildEmptyRowHtml(Messages messages) {
 
         return "<tr>"
-                + "<td colspan=\"4\" class=\"empty-row\">"
-                + "No subsription found"
+                + "<td colspan=\"3\" class=\"empty-row\">"
+                + escapeHtml(messages.get("subscriptions.empty"))
                 + "</td>"
                 + "</tr>";
     }

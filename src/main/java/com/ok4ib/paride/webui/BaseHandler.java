@@ -1,14 +1,14 @@
 package com.ok4ib.paride.webui;
 
-import com.ok4ib.paride.webui.subscribe.SubscribeHandler;
+import com.ok4ib.paride.io.SizeLimitedInputStream;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 public abstract class BaseHandler implements SafeHttpHandler {
+	private static final long MAX_REQUEST_BODY_SIZE = 64 * 1024; // 64 KiB
 
 	protected static String extractFormParam(String body, String paramName) {
 		if (body == null || body.isBlank() || paramName == null) {
@@ -29,9 +29,10 @@ public abstract class BaseHandler implements SafeHttpHandler {
 	}
 
 	protected static String readBodyUtf8(HttpExchange exchange) throws IOException {
-		try (InputStream is = exchange.getRequestBody()) {
-			return new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		}
+	    try (InputStream is = new SizeLimitedInputStream(
+	            exchange.getRequestBody(), MAX_REQUEST_BODY_SIZE)) {
+	        return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+	    }
 	}
 
 	protected static void sendHtml(HttpExchange exchange, int statusCode, String html) throws IOException {
@@ -53,28 +54,4 @@ public abstract class BaseHandler implements SafeHttpHandler {
 		exchange.sendResponseHeaders(303, -1);
 		exchange.close();
 	}
-	
-	protected static String loadResourceUtf8(String resourcePath) {
-		try (InputStream is = SubscribeHandler.class.getResourceAsStream(resourcePath)) {
-			if (is == null) {
-				throw new IllegalStateException("Risorsa non trovata nel classpath: " + resourcePath);
-			}
-			return new String(is.readAllBytes(), StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			throw new UncheckedIOException("Errore durante il caricamento di " + resourcePath, e);
-		}
-	}
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 }

@@ -54,4 +54,26 @@ public abstract class BaseHandler implements SafeHttpHandler {
 		exchange.sendResponseHeaders(303, -1);
 		exchange.close();
 	}
+	
+	protected static boolean isMethodAllowed(
+	        HttpExchange exchange,
+	        String... allowedMethods
+	) throws IOException {
+	    String requestMethod = exchange.getRequestMethod();
+
+	    for (String allowedMethod : allowedMethods) {
+	        if (allowedMethod.equalsIgnoreCase(requestMethod)) {
+	            return true;
+	        }
+	    }
+
+	    exchange.getResponseHeaders().set(
+	            "Allow",
+	            String.join(", ", allowedMethods)
+	    );
+	    exchange.sendResponseHeaders(405, -1);
+	    exchange.close();
+
+	    return false;
+	}
 }

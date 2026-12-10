@@ -50,10 +50,7 @@ public class SubscribeHandler extends BaseHandler {
     public void handle(HttpExchange exchange) throws Exception {
         String method = exchange.getRequestMethod();
 
-        if (!"GET".equalsIgnoreCase(method) && !"POST".equalsIgnoreCase(method)) {
-            exchange.getResponseHeaders().set("Allow", "GET, POST");
-            exchange.sendResponseHeaders(405, -1);
-            exchange.close();
+        if (!isMethodAllowed(exchange, "GET", "POST")) {
             return;
         }
 

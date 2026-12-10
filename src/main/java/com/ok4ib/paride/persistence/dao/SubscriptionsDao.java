@@ -93,7 +93,8 @@ public final class SubscriptionsDao {
                         WebSourceUri.parse(resultSet.getString("source_uri")),
                         method,
                         title,
-                        websiteUrl));
+                        websiteUrl,
+                        null));
             }
         } catch (SQLException e) {
             throw new PersistenceException("Failed to retrieve all subscriptions from database", e);
@@ -162,7 +163,8 @@ public final class SubscriptionsDao {
                 WebSourceUri.parse(resultSet.getString("source_uri")),
                 method,
                 title,
-                websiteUrl
+                websiteUrl,
+                null
         );
     }
     

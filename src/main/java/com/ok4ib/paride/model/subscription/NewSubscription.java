@@ -17,7 +17,7 @@ public record NewSubscription(
 	}
 	
 	public SavedSubscription toSaved(long id) {
-	    return new SavedSubscription(id, sourceUri, parsingMethod, title, websiteUrl);
+	    return new SavedSubscription(id, sourceUri, parsingMethod, title, websiteUrl, null);
 	}
 
 }

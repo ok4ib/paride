@@ -28,7 +28,8 @@ public final class DatabaseInitializer {
 				    source_uri TEXT NOT NULL UNIQUE,
 				    parsing_method TEXT CHECK(parsing_method IN ('ATOM', 'RSS', 'XPATH', 'UNKNOWN')),
 				    title TEXT,
-				    website_url TEXT
+				    website_url TEXT,
+				    last_fetch_attempt_at TEXT
 				);
 				""";
 

@@ -1,5 +1,6 @@
 package com.ok4ib.paride.model.subscription;
 
+import java.time.Instant;
 import java.util.Objects;
 
 import com.ok4ib.paride.model.ParsingMethod;
@@ -10,7 +11,8 @@ public record SavedSubscription(
 		WebSourceUri sourceUri,
 		ParsingMethod parsingMethod,
 		String title,
-		WebSourceUri websiteUrl
+		WebSourceUri websiteUrl,
+		Instant lastFetchAttemptAt
 		) {
 	public SavedSubscription {
 		if (id <= 0) throw new IllegalArgumentException("id must be positive");

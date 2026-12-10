@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import com.ok4ib.paride.fetcher.exceptions.HostResolutionException;
+import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.model.PullAttempt;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.ok4ib.paride.model.subscription.SubscriptionOptions;
@@ -56,7 +57,7 @@ public class SubscribeHandler extends BaseHandler {
 
         String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
         Locale locale = localeResolver.resolve(acceptLanguage);
-
+        Messages messages = new Messages(locale);
         String template = LocalizedPageCache.getPage(SUBSCRIBE_PAGE, locale);
         SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
 
@@ -69,7 +70,7 @@ public class SubscribeHandler extends BaseHandler {
                     null
             );
         } else {
-            response = handlePost(exchange, renderer);
+            response = handlePost(exchange, renderer, messages);
         }
 
         if (response.redirectLocation() != null) {
@@ -81,7 +82,8 @@ public class SubscribeHandler extends BaseHandler {
 
     private HandlerResponse handlePost(
             HttpExchange exchange,
-            SubscribeTemplateRenderer renderer
+            SubscribeTemplateRenderer renderer,
+            Messages messages
     ) throws IOException {
 
         String body = readBodyUtf8(exchange);
@@ -105,7 +107,7 @@ public class SubscribeHandler extends BaseHandler {
                         renderer,
                         invalidWebsiteOptions,
                         rawUri,
-                        "L'URL del sito web non è valido."
+                        messages.get("error.subscribe.invalid-website")
                 );
             }
         }
@@ -117,7 +119,7 @@ public class SubscribeHandler extends BaseHandler {
         	        renderer,
         	        options,
         	        rawUri,
-        	        "Inserisci un URI valido per il feed."
+        	        messages.get("error.subscribe.missing-feed-uri")
         	);
         }
 
@@ -130,22 +132,23 @@ public class SubscribeHandler extends BaseHandler {
         	        renderer,
         	        options,
         	        rawUri,
-        	        "L'URI inserito non è valido."
+        	        messages.get("error.subscribe.invalid-feed-uri")
         	);
         }
 
         if ("confirm".equals(action) && !token.isBlank()) {
-            return handleConfirm(renderer, token, parsedUri, options);
+            return handleConfirm(renderer, token, parsedUri, options, messages);
         }
 
-        return handlePreview(renderer, parsedUri, options);
+        return handlePreview(renderer, parsedUri, options, messages);
     }
 
     private HandlerResponse handleConfirm(
             SubscribeTemplateRenderer renderer,
             String token,
             WebSourceUri parsedUri,
-            SubscriptionOptions options
+            SubscriptionOptions options,
+            Messages messages
     ) {
         try {
             Optional<PullAttempt> confirmed =
@@ -163,7 +166,7 @@ public class SubscribeHandler extends BaseHandler {
                     renderer,
                     options,
                     parsedUri.toString(),
-                    "Anteprima scaduta, già usata o URI modificato: esegui una nuova analisi."
+                    messages.get("error.subscribe.preview-expired")
             );
 
         } catch (PersistenceException e) {
@@ -174,7 +177,7 @@ public class SubscribeHandler extends BaseHandler {
                             options,
                             parsedUri.toString(),
                             null,
-                            "Errore durante il salvataggio dell'iscrizione. Riprova."
+                            messages.get("error.subscribe.save-failed")
                     ),
                     null
             );
@@ -184,7 +187,8 @@ public class SubscribeHandler extends BaseHandler {
     private HandlerResponse handlePreview(
             SubscribeTemplateRenderer renderer,
             WebSourceUri parsedUri,
-            SubscriptionOptions options
+            SubscriptionOptions options,
+            Messages messages
     ) {
         try {
             ValidationPreview preview =
@@ -205,8 +209,8 @@ public class SubscribeHandler extends BaseHandler {
         } catch (RuntimeException e) {
             String errorMessage =
                     ThrowableUtils.hasCause(e, HostResolutionException.class)
-                            ? "Impossibile risolvere l'host: verifica l'URL, la connessione o il DNS."
-                            : "Impossibile analizzare la sorgente: " + e.getMessage();
+                            ? messages.get("error.subscribe.host-resolution")
+                            : messages.get("error.subscribe.analysis-failed");
 
             return badRequest(
                     renderer,

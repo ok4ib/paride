@@ -5,6 +5,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -68,12 +70,47 @@ public final class SubscriptionsDao {
         }
     }
 
+    public void updateLastFetchAttemptAt(
+            Connection connection,
+            long subscriptionId,
+            Instant timestamp
+    ) {
+        Objects.requireNonNull(connection, "connection cannot be null");
+        Objects.requireNonNull(timestamp, "timestamp cannot be null");
+
+        if (subscriptionId <= 0) {
+            throw new IllegalArgumentException("subscriptionId must be positive: " + subscriptionId);
+        }
+
+        final String sql = """
+            UPDATE subscriptions
+            SET last_fetch_attempt_at = ?
+            WHERE id = ?
+            """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, timestamp.toString());
+            statement.setLong(2, subscriptionId);
+
+            if (statement.executeUpdate() == 0) {
+                throw new PersistenceException(
+                        "Subscription not found with ID: " + subscriptionId
+                );
+            }
+        } catch (SQLException e) {
+            throw new PersistenceException(
+                    "Failed to update last fetch attempt timestamp for subscription ID: " + subscriptionId,
+                    e
+            );
+        }
+    }
+    
     public List<SavedSubscription> findAll(Connection connection) {
         Objects.requireNonNull(connection, "connection cannot be null");
 
         final String sql = """
-            SELECT id, source_uri, parsing_method, title, website_url
-            FROM subscriptions
+            SELECT id, source_uri, parsing_method, title, website_url, last_fetch_attempt_at
+        	FROM subscriptions
             ORDER BY id
             """;
 
@@ -82,20 +119,9 @@ public final class SubscriptionsDao {
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet resultSet = statement.executeQuery()) {
 
-            while (resultSet.next()) {
-                String title = normalizeNullableString(resultSet.getString("title"));
-                WebSourceUri websiteUrl = parseNullableUri(resultSet.getString("website_url"));
-                String rawMethod = normalizeNullableString(resultSet.getString("parsing_method"));
-                ParsingMethod method = rawMethod != null ? ParsingMethod.valueOf(rawMethod) : ParsingMethod.UNKNOWN;
-
-                subscriptions.add(new SavedSubscription(
-                        resultSet.getLong("id"),
-                        WebSourceUri.parse(resultSet.getString("source_uri")),
-                        method,
-                        title,
-                        websiteUrl,
-                        null));
-            }
+        	while (resultSet.next()) {
+        	    subscriptions.add(mapSubscription(resultSet));
+        	}
         } catch (SQLException e) {
             throw new PersistenceException("Failed to retrieve all subscriptions from database", e);
         }
@@ -108,7 +134,7 @@ public final class SubscriptionsDao {
         Objects.requireNonNull(sourceUri, "sourceUri cannot be null");
 
         final String sql = """
-            SELECT id, source_uri, parsing_method, title, website_url
+            SELECT id, source_uri, parsing_method, title, website_url, last_fetch_attempt_at
             FROM subscriptions
             WHERE source_uri = ?
             """;
@@ -157,14 +183,16 @@ public final class SubscriptionsDao {
         WebSourceUri websiteUrl = parseNullableUri(resultSet.getString("website_url"));
         String rawMethod = normalizeNullableString(resultSet.getString("parsing_method"));
         ParsingMethod method = rawMethod != null ? ParsingMethod.valueOf(rawMethod) : ParsingMethod.UNKNOWN;
-
+        Instant lastFetchAttemptAt = parseNullableInstant(
+                resultSet.getString("last_fetch_attempt_at")
+        );
         return new SavedSubscription(
                 resultSet.getLong("id"),
                 WebSourceUri.parse(resultSet.getString("source_uri")),
                 method,
                 title,
                 websiteUrl,
-                null
+                lastFetchAttemptAt
         );
     }
     
@@ -179,5 +207,20 @@ public final class SubscriptionsDao {
     private WebSourceUri parseNullableUri(String rawUri) {
         String normalized = normalizeNullableString(rawUri);
         return normalized != null ? WebSourceUri.parse(normalized) : null;
+    }
+    
+    private Instant parseNullableInstant(String raw) {
+        if (raw == null) {
+            return null;
+        }
+
+        try {
+            return Instant.parse(raw);
+        } catch (DateTimeParseException e) {
+            throw new PersistenceException(
+                    "Invalid last_fetch_attempt_at value: " + raw,
+                    e
+            );
+        }
     }
 }

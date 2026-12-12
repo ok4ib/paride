@@ -3,7 +3,9 @@ package com.ok4ib.paride.service;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -74,6 +76,28 @@ public class SubscriptionService {
 		} catch (SQLException e) {
 			throw new PersistenceException("Failed to retrieve subscriptions", e);
 		}
+	}
+	
+	public Map<SubscriptionId, String> getSubscriptionTitles(
+	        Collection<SubscriptionId> subscriptionIds
+	) {
+	    Objects.requireNonNull(
+	            subscriptionIds,
+	            "subscriptionIds cannot be null"
+	    );
+
+	    if (subscriptionIds.isEmpty()) {
+	        return Map.of();
+	    }
+
+	    try (Connection conn = connectionFactory.getConnection()) {
+	        return subscriptionsDao.findTitlesByIds(conn, subscriptionIds);
+	    } catch (SQLException e) {
+	        throw new PersistenceException(
+	                "Failed to retrieve subscription titles",
+	                e
+	        );
+	    }
 	}
 
 	public ValidationPreview previewSubscription(

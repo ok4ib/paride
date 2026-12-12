@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public abstract class BaseHandler implements SafeHttpHandler {
 	private static final long MAX_REQUEST_BODY_SIZE = 64 * 1024; // 64 KiB
@@ -75,5 +76,13 @@ public abstract class BaseHandler implements SafeHttpHandler {
 	    exchange.close();
 
 	    return false;
+	}
+	
+	protected static Locale resolveLocale(
+			HttpExchange exchange,
+			LocaleResolver localeResolver) {
+		String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
+
+		return localeResolver.resolve(acceptLanguage);
 	}
 }

@@ -8,7 +8,10 @@ import java.sql.Statement;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -16,6 +19,7 @@ import com.ok4ib.paride.model.ParsingMethod;
 import com.ok4ib.paride.model.WebSourceUri;
 import com.ok4ib.paride.model.subscription.NewSubscription;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
+import com.ok4ib.paride.model.subscription.SubscriptionId;
 import com.ok4ib.paride.persistence.PersistenceException;
 
 public final class SubscriptionsDao {
@@ -127,6 +131,56 @@ public final class SubscriptionsDao {
         }
 
         return subscriptions;
+    }
+    
+    public Map<SubscriptionId, String> findTitlesByIds(
+            Connection connection,
+            Collection<SubscriptionId> subscriptionIds
+    ) {
+        Objects.requireNonNull(connection, "connection cannot be null");
+        Objects.requireNonNull(subscriptionIds, "subscriptionIds cannot be null");
+
+        if (subscriptionIds.isEmpty()) {
+            return Map.of();
+        }
+
+        String placeholders = String.join(
+                ", ",
+                java.util.Collections.nCopies(subscriptionIds.size(), "?")
+        );
+
+        String sql = """
+            SELECT id, title
+            FROM subscriptions
+            WHERE id IN (%s)
+            """.formatted(placeholders);
+
+        Map<SubscriptionId, String> titles = new HashMap<>();
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            int parameterIndex = 1;
+
+            for (SubscriptionId subscriptionId : subscriptionIds) {
+                Objects.requireNonNull(subscriptionId, "subscriptionId cannot be null");
+                statement.setLong(parameterIndex++, subscriptionId.value());
+            }
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    SubscriptionId id = new SubscriptionId(resultSet.getLong("id"));
+                    String title = normalizeNullableString(resultSet.getString("title"));
+
+                    titles.put(id, title != null ? title : "");
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenceException(
+                    "Failed to retrieve subscription titles",
+                    e
+            );
+        }
+
+        return Map.copyOf(titles);
     }
     
     public Optional<SavedSubscription> findByUri(Connection connection, WebSourceUri sourceUri) {

@@ -3,6 +3,8 @@ package com.ok4ib.paride.webui;
 import com.ok4ib.paride.persistence.PersistenceException;
 import com.ok4ib.paride.service.EntriesService;
 import com.ok4ib.paride.service.SubscriptionService;
+import com.ok4ib.paride.webui.home.HomeHandler;
+import com.ok4ib.paride.webui.home.HomeRenderer;
 import com.ok4ib.paride.webui.subscribe.SubscribeHandler;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -37,7 +39,12 @@ public final class WebRouter {
 	}
 
 	private void registerRoutes() {
-        register("/", new HomeHandler(entriesService, subscriptionService, localeResolver));
+		register("/", new HomeHandler(
+	        entriesService,
+	        subscriptionService,
+	        localeResolver,
+	        new HomeRenderer()
+	));
         register("/css/base.css", new StaticFileHandler("/css/base.css", "text/css; charset=UTF-8"));
         register("/css/reader.css", new StaticFileHandler("/css/reader.css", "text/css; charset=UTF-8"));
         register("/css/subscriptions.css", new StaticFileHandler("/css/subscriptions.css", "text/css; charset=UTF-8"));

@@ -31,272 +31,224 @@ import com.ok4ib.paride.service.ValidationCache.PendingSubscription;
 
 public class SubscriptionService {
 
-	public record ValidationPreview(
-	        String token,
-	        PullAttempt pullAttempt,
-	        MappedFeed mappedFeed
-	) {}
+  public record ValidationPreview(String token, PullAttempt pullAttempt, MappedFeed mappedFeed) {}
 
-	private final FeedMappingService feedMappingService;
-	private final FeedEntryNormalizer feedEntryNormalizer;
-	private final SubscriptionsDao subscriptionsDao;
-	private final PullAttemptsDao pullAttemptsDao;
-	private final EntriesDao entriesDao;
-	private final ConnectionFactory connectionFactory;
-	private final PullService pullService;
-	private final ValidationCache validationCache;
-	private final NewWebEntryFactory newWebEntryFactory;
+  private final FeedMappingService feedMappingService;
+  private final FeedEntryNormalizer feedEntryNormalizer;
+  private final SubscriptionsDao subscriptionsDao;
+  private final PullAttemptsDao pullAttemptsDao;
+  private final EntriesDao entriesDao;
+  private final ConnectionFactory connectionFactory;
+  private final PullService pullService;
+  private final ValidationCache validationCache;
+  private final NewWebEntryFactory newWebEntryFactory;
 
-	public SubscriptionService(
-	        SubscriptionsDao subscriptionsDao,
-	        PullAttemptsDao pullAttemptsDao,
-	        EntriesDao entriesDao,
-	        ConnectionFactory connectionFactory,
-	        PullService pullService,
-	        ValidationCache validationCache,
-	        FeedMappingService feedMappingService,
-	        FeedEntryNormalizer feedEntryNormalizer,
-	        NewWebEntryFactory newWebEntryFactory) {
-		this.subscriptionsDao = Objects.requireNonNull(subscriptionsDao);
-		this.pullAttemptsDao = Objects.requireNonNull(pullAttemptsDao);
-		this.entriesDao = Objects.requireNonNull(entriesDao);
-		this.connectionFactory = Objects.requireNonNull(connectionFactory);
-		this.pullService = Objects.requireNonNull(pullService);
-		this.validationCache = Objects.requireNonNull(validationCache);
-		this.feedMappingService = Objects.requireNonNull(feedMappingService);
-		this.feedEntryNormalizer = Objects.requireNonNull(feedEntryNormalizer);
-		this.newWebEntryFactory = Objects.requireNonNull(newWebEntryFactory);
+  public SubscriptionService(
+      SubscriptionsDao subscriptionsDao,
+      PullAttemptsDao pullAttemptsDao,
+      EntriesDao entriesDao,
+      ConnectionFactory connectionFactory,
+      PullService pullService,
+      ValidationCache validationCache,
+      FeedMappingService feedMappingService,
+      FeedEntryNormalizer feedEntryNormalizer,
+      NewWebEntryFactory newWebEntryFactory) {
+    this.subscriptionsDao = Objects.requireNonNull(subscriptionsDao);
+    this.pullAttemptsDao = Objects.requireNonNull(pullAttemptsDao);
+    this.entriesDao = Objects.requireNonNull(entriesDao);
+    this.connectionFactory = Objects.requireNonNull(connectionFactory);
+    this.pullService = Objects.requireNonNull(pullService);
+    this.validationCache = Objects.requireNonNull(validationCache);
+    this.feedMappingService = Objects.requireNonNull(feedMappingService);
+    this.feedEntryNormalizer = Objects.requireNonNull(feedEntryNormalizer);
+    this.newWebEntryFactory = Objects.requireNonNull(newWebEntryFactory);
+  }
 
-	}
+  // Restituisce la lista delle iscrizioni
+  public List<SavedSubscription> getAllSubscriptions() {
+    try (Connection conn = connectionFactory.getConnection()) {
+      return subscriptionsDao.findAll(conn);
+    } catch (SQLException e) {
+      throw new PersistenceException("Failed to retrieve subscriptions", e);
+    }
+  }
 
-	// Restituisce la lista delle iscrizioni
-	public List<SavedSubscription> getAllSubscriptions() {
-		try (Connection conn = connectionFactory.getConnection()) {
-			return subscriptionsDao.findAll(conn);
-		} catch (SQLException e) {
-			throw new PersistenceException("Failed to retrieve subscriptions", e);
-		}
-	}
-	
-	public Map<SubscriptionId, String> getSubscriptionTitles(
-	        Collection<SubscriptionId> subscriptionIds
-	) {
-	    Objects.requireNonNull(
-	            subscriptionIds,
-	            "subscriptionIds cannot be null"
-	    );
+  public Map<SubscriptionId, String> getSubscriptionTitles(
+      Collection<SubscriptionId> subscriptionIds) {
+    Objects.requireNonNull(subscriptionIds, "subscriptionIds cannot be null");
 
-	    if (subscriptionIds.isEmpty()) {
-	        return Map.of();
-	    }
+    if (subscriptionIds.isEmpty()) {
+      return Map.of();
+    }
 
-	    try (Connection conn = connectionFactory.getConnection()) {
-	        return subscriptionsDao.findTitlesByIds(conn, subscriptionIds);
-	    } catch (SQLException e) {
-	        throw new PersistenceException(
-	                "Failed to retrieve subscription titles",
-	                e
-	        );
-	    }
-	}
+    try (Connection conn = connectionFactory.getConnection()) {
+      return subscriptionsDao.findTitlesByIds(conn, subscriptionIds);
+    } catch (SQLException e) {
+      throw new PersistenceException("Failed to retrieve subscription titles", e);
+    }
+  }
 
-	public ValidationPreview previewSubscription(
-	        WebSourceUri uri,
-	        SubscriptionOptions subscriptionOptions) {
+  public ValidationPreview previewSubscription(
+      WebSourceUri uri, SubscriptionOptions subscriptionOptions) {
 
-	    Objects.requireNonNull(uri, "uri must not be null");
-	    subscriptionOptions = SubscriptionOptions.emptyIfNull(subscriptionOptions);
+    Objects.requireNonNull(uri, "uri must not be null");
+    subscriptionOptions = SubscriptionOptions.emptyIfNull(subscriptionOptions);
 
-	    PullAttempt attempt = pullService.pullSource(uri);
+    PullAttempt attempt = pullService.pullSource(uri);
 
-	    MappedFeed mappedFeed = feedMappingService.map(
-	        attempt.parsingAttempt().parsedXml()
-	    );
+    MappedFeed mappedFeed = feedMappingService.map(attempt.parsingAttempt().parsedXml());
 
-	    String token = validationCache.put(
-	        attempt,
-	        mappedFeed,
-	        subscriptionOptions
-	    );
+    String token = validationCache.put(attempt, mappedFeed, subscriptionOptions);
 
-	    return new ValidationPreview(token, attempt, mappedFeed);
-	}
+    return new ValidationPreview(token, attempt, mappedFeed);
+  }
 
-	// Fase 2: consuma il token e salva la sottoscrizione senza rifare il pull HTTP
-	public Optional<PullAttempt> confirmSubscription(String token, SubscriptionOptions subscriptionOptions) {
-	    Objects.requireNonNull(token, "token must not be null");
+  // Fase 2: consuma il token e salva la sottoscrizione senza rifare il pull HTTP
+  public Optional<PullAttempt> confirmSubscription(
+      String token, SubscriptionOptions subscriptionOptions) {
+    Objects.requireNonNull(token, "token must not be null");
 
-	    Optional<PendingSubscription> cachedSubscription = validationCache.consume(token);
-	    if (cachedSubscription.isEmpty()) {
-	        return Optional.empty();
-	    }
+    Optional<PendingSubscription> cachedSubscription = validationCache.consume(token);
+    if (cachedSubscription.isEmpty()) {
+      return Optional.empty();
+    }
 
-	    PendingSubscription pending = cachedSubscription.get();
+    PendingSubscription pending = cachedSubscription.get();
 
-	    PullAttempt attempt = pending.pullAttempt();
-	    MappedFeed mappedFeed = pending.mappedFeed();
+    PullAttempt attempt = pending.pullAttempt();
+    MappedFeed mappedFeed = pending.mappedFeed();
 
-	    SubscriptionOptions explicit =
-	        SubscriptionOptions.emptyIfNull(subscriptionOptions);
+    SubscriptionOptions explicit = SubscriptionOptions.emptyIfNull(subscriptionOptions);
 
-	    SubscriptionOptions cached =
-	        SubscriptionOptions.emptyIfNull(pending.subscriptionOptions());
+    SubscriptionOptions cached = SubscriptionOptions.emptyIfNull(pending.subscriptionOptions());
 
-	    SubscriptionOptions effectiveOptions = mergeOptions(explicit, cached);
+    SubscriptionOptions effectiveOptions = mergeOptions(explicit, cached);
 
-	    subscribe(attempt, mappedFeed, effectiveOptions);
+    subscribe(attempt, mappedFeed, effectiveOptions);
 
-	    return Optional.of(attempt);
-	}
+    return Optional.of(attempt);
+  }
 
-	public SavedSubscription subscribe(
-	        PullAttempt pullAttempt,
-	        SubscriptionOptions subscriptionOptions) {
+  public SavedSubscription subscribe(
+      PullAttempt pullAttempt, SubscriptionOptions subscriptionOptions) {
 
-	    Objects.requireNonNull(pullAttempt, "pullAttempt must not be null");
+    Objects.requireNonNull(pullAttempt, "pullAttempt must not be null");
 
-	    MappedFeed mappedFeed = feedMappingService.map(
-	        pullAttempt.parsingAttempt().parsedXml()
-	    );
+    MappedFeed mappedFeed = feedMappingService.map(pullAttempt.parsingAttempt().parsedXml());
 
-	    return subscribe(pullAttempt, mappedFeed, subscriptionOptions);
-	}
-	
-	private SavedSubscription subscribe(
-	        PullAttempt pullAttempt,
-	        MappedFeed mappedFeed,
-	        SubscriptionOptions subscriptionOptions) {
+    return subscribe(pullAttempt, mappedFeed, subscriptionOptions);
+  }
 
-	    Objects.requireNonNull(pullAttempt, "pullAttempt must not be null");
-	    Objects.requireNonNull(mappedFeed, "mappedFeed must not be null");
+  private SavedSubscription subscribe(
+      PullAttempt pullAttempt, MappedFeed mappedFeed, SubscriptionOptions subscriptionOptions) {
 
-	    SubscriptionOptions effectiveOptions =
-	        SubscriptionOptions.emptyIfNull(subscriptionOptions);
+    Objects.requireNonNull(pullAttempt, "pullAttempt must not be null");
+    Objects.requireNonNull(mappedFeed, "mappedFeed must not be null");
 
-	    NewSubscription subscription =
-	        toNewSubscription(pullAttempt, mappedFeed, effectiveOptions);
+    SubscriptionOptions effectiveOptions = SubscriptionOptions.emptyIfNull(subscriptionOptions);
 
-	    try (Connection conn = connectionFactory.getConnection()) {
-	        boolean previousAutoCommit = conn.getAutoCommit();
-	        conn.setAutoCommit(false);
+    NewSubscription subscription = toNewSubscription(pullAttempt, mappedFeed, effectiveOptions);
 
-	        try {
-	            SavedSubscription saved =
-	                subscriptionsDao.saveSubscription(conn, subscription);
+    try (Connection conn = connectionFactory.getConnection()) {
+      boolean previousAutoCommit = conn.getAutoCommit();
+      conn.setAutoCommit(false);
 
-	            pullAttemptsDao.savePullAttempt(
-	                conn,
-	                new SubscriptionId(saved.id()),
-	                pullAttempt
-	            );
+      try {
+        SavedSubscription saved = subscriptionsDao.saveSubscription(conn, subscription);
 
-	            List<NewWebEntry> initialEntries = extractEntries(
-	                new SubscriptionId(saved.id()),
-	                pullAttempt.fetchedAt(),
-	                mappedFeed
-	            );
+        pullAttemptsDao.savePullAttempt(conn, new SubscriptionId(saved.id()), pullAttempt);
 
-	            entriesDao.saveAll(conn, initialEntries);
+        List<NewWebEntry> initialEntries =
+            extractEntries(new SubscriptionId(saved.id()), pullAttempt.fetchedAt(), mappedFeed);
 
-	            conn.commit();
-	            return saved;
+        entriesDao.saveAll(conn, initialEntries);
 
-	        } catch (Exception ex) {
-	            try {
-	                conn.rollback();
-	            } catch (SQLException rollbackEx) {
-	                ex.addSuppressed(rollbackEx);
-	            }
+        conn.commit();
+        return saved;
 
-	            if (ex instanceof SQLException sqlEx) {
-	                throw new PersistenceException(
-	                    "Failed to register the feed", sqlEx
-	                );
-	            }
+      } catch (Exception ex) {
+        try {
+          conn.rollback();
+        } catch (SQLException rollbackEx) {
+          ex.addSuppressed(rollbackEx);
+        }
 
-	            throw ex;
+        if (ex instanceof SQLException sqlEx) {
+          throw new PersistenceException("Failed to register the feed", sqlEx);
+        }
 
-	        } finally {
-	            try {
-	                conn.setAutoCommit(previousAutoCommit);
-	            } catch (SQLException ignored) {}
-	        }
+        throw ex;
 
-	    } catch (SQLException e) {
-	        throw new PersistenceException("Failed to register the feed", e);
-	    }
-	}
+      } finally {
+        try {
+          conn.setAutoCommit(previousAutoCommit);
+        } catch (SQLException ignored) {
+        }
+      }
 
-	
-	private SubscriptionOptions mergeOptions(SubscriptionOptions primary, SubscriptionOptions fallback) {
-	    String customTitle = toTrimmedString(primary.customTitle()) != null
-	    		? toTrimmedString(primary.customTitle())
-	    		: toTrimmedString(fallback.customTitle());
+    } catch (SQLException e) {
+      throw new PersistenceException("Failed to register the feed", e);
+    }
+  }
 
-	    WebSourceUri customWebsite = primary.customWebsite() != null
-	            ? primary.customWebsite()
-	            : fallback.customWebsite();
+  private SubscriptionOptions mergeOptions(
+      SubscriptionOptions primary, SubscriptionOptions fallback) {
+    String customTitle =
+        toTrimmedString(primary.customTitle()) != null
+            ? toTrimmedString(primary.customTitle())
+            : toTrimmedString(fallback.customTitle());
 
-	    return new SubscriptionOptions(customTitle, customWebsite);
-	}
+    WebSourceUri customWebsite =
+        primary.customWebsite() != null ? primary.customWebsite() : fallback.customWebsite();
 
-	private List<NewWebEntry> extractEntries(
-	        SubscriptionId subscriptionId,
-	        Instant fetchedAt,
-	        MappedFeed mappedFeed) {
+    return new SubscriptionOptions(customTitle, customWebsite);
+  }
 
-	    List<EntryData> normalizedEntries =
-	            feedEntryNormalizer.normalizeAll(mappedFeed.entries());
+  private List<NewWebEntry> extractEntries(
+      SubscriptionId subscriptionId, Instant fetchedAt, MappedFeed mappedFeed) {
 
-	    return newWebEntryFactory.createAll(
-	            subscriptionId,
-	            fetchedAt,
-	            normalizedEntries
-	    );
-	}
-	
-	private NewSubscription toNewSubscription(
-	        PullAttempt attempt,
-	        MappedFeed mappedFeed,
-	        SubscriptionOptions options) {
+    List<EntryData> normalizedEntries = feedEntryNormalizer.normalizeAll(mappedFeed.entries());
 
-	    ParsingMethod parsingMethod =
-	        attempt.parsingAttempt().parsingReport().detectedMethod();
+    return newWebEntryFactory.createAll(subscriptionId, fetchedAt, normalizedEntries);
+  }
 
-	    WebSourceUri sourceUri = attempt.httpReport().requestedUri();
+  private NewSubscription toNewSubscription(
+      PullAttempt attempt, MappedFeed mappedFeed, SubscriptionOptions options) {
 
-	    String title = resolveTitle(mappedFeed, options);
-	    WebSourceUri websiteUrl = resolveWebsiteUrl(mappedFeed, options);
+    ParsingMethod parsingMethod = attempt.parsingAttempt().parsingReport().detectedMethod();
 
-	    return new NewSubscription(sourceUri, parsingMethod, title, websiteUrl);
-	}
+    WebSourceUri sourceUri = attempt.httpReport().requestedUri();
 
-	private String resolveTitle(MappedFeed mappedFeed, SubscriptionOptions options) {
-	    String fromOptions = toTrimmedString(options.customTitle());
+    String title = resolveTitle(mappedFeed, options);
+    WebSourceUri websiteUrl = resolveWebsiteUrl(mappedFeed, options);
 
-	    if (fromOptions != null) {
-	        return fromOptions;
-	    }
+    return new NewSubscription(sourceUri, parsingMethod, title, websiteUrl);
+  }
 
-	    return toTrimmedString(mappedFeed.title());
-	}
+  private String resolveTitle(MappedFeed mappedFeed, SubscriptionOptions options) {
+    String fromOptions = toTrimmedString(options.customTitle());
 
-	private WebSourceUri resolveWebsiteUrl(
-	        MappedFeed mappedFeed,
-	        SubscriptionOptions options) {
+    if (fromOptions != null) {
+      return fromOptions;
+    }
 
-	    if (options.customWebsite() != null) {
-	        return options.customWebsite();
-	    }
+    return toTrimmedString(mappedFeed.title());
+  }
 
-	    return WebSourceUri.tryParse(mappedFeed.websiteUrl()).orElse(null);
-	}
+  private WebSourceUri resolveWebsiteUrl(MappedFeed mappedFeed, SubscriptionOptions options) {
 
-	private String toTrimmedString(Object value) {
-	    if (value == null) {
-	        return null;
-	    }
-	    String s = value.toString().trim();
-	    return s.isEmpty() ? null : s;
-	}
+    if (options.customWebsite() != null) {
+      return options.customWebsite();
+    }
+
+    return WebSourceUri.tryParse(mappedFeed.websiteUrl()).orElse(null);
+  }
+
+  private String toTrimmedString(Object value) {
+    if (value == null) {
+      return null;
+    }
+    String s = value.toString().trim();
+    return s.isEmpty() ? null : s;
+  }
 }

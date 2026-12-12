@@ -12,102 +12,95 @@ import com.ok4ib.paride.model.parsing.ParsingReport;
 /**
  * Base SAX handler for parsing XML-based web feed sources.
  *
- * <p>
- * Provides common functionality for processing feed elements, accumulating
- * their text content, and tracking their hierarchy.
- * </p>
+ * <p>Provides common functionality for processing feed elements, accumulating their text content,
+ * and tracking their hierarchy.
  *
  * @param <E> the type used to identify feed elements
  */
 public abstract class XmlParsingHandler<E, R> extends DefaultHandler {
 
-	public enum FeedDateFormat {
-		RFC_1123,
-		ISO_8601
-	}
-	
-	private static class Frame<E> {
+  public enum FeedDateFormat {
+    RFC_1123,
+    ISO_8601
+  }
 
-		private final E element;
-		private final StringBuilder text = new StringBuilder();
+  private static class Frame<E> {
 
-		private Frame(E element) {
-			this.element = element;
-		}
-	}
+    private final E element;
+    private final StringBuilder text = new StringBuilder();
 
-	private final Deque<Frame<E>> stack = new ArrayDeque<>();
+    private Frame(E element) {
+      this.element = element;
+    }
+  }
 
-	protected abstract E resolveElement(String uri, String localName, E parent);
+  private final Deque<Frame<E>> stack = new ArrayDeque<>();
 
-	protected abstract void processClosingElement(E element, E parent, String value);
+  protected abstract E resolveElement(String uri, String localName, E parent);
 
-	/**
-	 * Optional hook called when an element starts, allowing subclasses to inspect
-	 * attributes on the fly or initialize element state.
-	 *
-	 * @param uri        the namespace URI, or the empty string if none
-	 * @param element    the identifier of the current element
-	 * @param parent     the identifier of its parent element, or {@code null} if
-	 *                   absent
-	 * @param attributes the XML attributes associated with the element
-	 */
-	protected void onElementStart(
-	        String uri,
-	        String localName,
-	        String qName,
-	        E element,
-	        E parent,
-	        Attributes attributes) {
-	    // Default implementation does nothing.
-	}
+  protected abstract void processClosingElement(E element, E parent, String value);
 
-	/**
-	 * Returns the parsing result built so far, supporting partial recovery
-	 * even if parsing gets interrupted.
-	 *
-	 * @return the current parsing result, or null if uninitialized
-	 */
-	public abstract Optional<R> getParsedData();
+  /**
+   * Optional hook called when an element starts, allowing subclasses to inspect attributes on the
+   * fly or initialize element state.
+   *
+   * @param uri the namespace URI, or the empty string if none
+   * @param element the identifier of the current element
+   * @param parent the identifier of its parent element, or {@code null} if absent
+   * @param attributes the XML attributes associated with the element
+   */
+  protected void onElementStart(
+      String uri, String localName, String qName, E element, E parent, Attributes attributes) {
+    // Default implementation does nothing.
+  }
 
-	public abstract ParsingReport getReport();
+  /**
+   * Returns the parsing result built so far, supporting partial recovery even if parsing gets
+   * interrupted.
+   *
+   * @return the current parsing result, or null if uninitialized
+   */
+  public abstract Optional<R> getParsedData();
 
-	@Override
-	public void startElement(String uri, String localName, String qName, Attributes attributes) throws SAXException {
+  public abstract ParsingReport getReport();
 
-		E parent = stack.isEmpty() ? null : stack.peek().element;
+  @Override
+  public void startElement(String uri, String localName, String qName, Attributes attributes)
+      throws SAXException {
 
-		E element = resolveElement(uri, localName, parent);
+    E parent = stack.isEmpty() ? null : stack.peek().element;
 
-		stack.push(new Frame<>(element));
-		onElementStart(uri, localName, qName, element, parent, attributes);
-	}
+    E element = resolveElement(uri, localName, parent);
 
-	@Override
-	public void characters(char[] ch, int start, int length) throws SAXException {
+    stack.push(new Frame<>(element));
+    onElementStart(uri, localName, qName, element, parent, attributes);
+  }
 
-		if (!stack.isEmpty()) {
-			stack.peek().text.append(ch, start, length);
-		}
-	}
+  @Override
+  public void characters(char[] ch, int start, int length) throws SAXException {
 
-	@Override
-	public void endElement(String uri, String localName, String qName) throws SAXException {
+    if (!stack.isEmpty()) {
+      stack.peek().text.append(ch, start, length);
+    }
+  }
 
-		if (stack.isEmpty()) {
-			throw new SAXException("Unexpected closing element: " + localName);
-		}
+  @Override
+  public void endElement(String uri, String localName, String qName) throws SAXException {
 
-		Frame<E> frame = stack.pop();
+    if (stack.isEmpty()) {
+      throw new SAXException("Unexpected closing element: " + localName);
+    }
 
-		E parent = stack.isEmpty() ? null : stack.peek().element;
+    Frame<E> frame = stack.pop();
 
-		String value = frame.text.toString().trim();
+    E parent = stack.isEmpty() ? null : stack.peek().element;
 
-		processClosingElement(frame.element, parent, value);
+    String value = frame.text.toString().trim();
 
-		if (!stack.isEmpty()) {
-			stack.peek().text.append(frame.text);
-		}
-	}
+    processClosingElement(frame.element, parent, value);
+
+    if (!stack.isEmpty()) {
+      stack.peek().text.append(frame.text);
+    }
+  }
 }

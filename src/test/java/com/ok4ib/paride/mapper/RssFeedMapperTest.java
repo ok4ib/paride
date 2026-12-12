@@ -11,24 +11,17 @@ import com.ok4ib.paride.parser.rss.RssChannel;
 import com.ok4ib.paride.parser.rss.RssFeed;
 
 public class RssFeedMapperTest {
-	@Test
-    void shouldMapChannelWebsiteUrl() {
-        RssChannel channel = new RssChannel(
-                "Example Feed",
-                "https://example.com/",
-                "Example description",
-                List.of()
-        );
+  @Test
+  void shouldMapChannelWebsiteUrl() {
+    RssChannel channel =
+        new RssChannel("Example Feed", "https://example.com/", "Example description", List.of());
 
-        RssFeed feed = new RssFeed(channel);
+    RssFeed feed = new RssFeed(channel);
 
-        RssFeedMapper mapper = new RssFeedMapper();
+    RssFeedMapper mapper = new RssFeedMapper();
 
-        MappedFeed mappedFeed = mapper.map(feed);
+    MappedFeed mappedFeed = mapper.map(feed);
 
-        assertEquals(
-                "https://example.com/",
-                mappedFeed.websiteUrl()
-        );
-    }
+    assertEquals("https://example.com/", mappedFeed.websiteUrl());
+  }
 }

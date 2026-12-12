@@ -1,4 +1,3 @@
-
 package com.ok4ib.paride.webui.subscribe;
 
 import java.io.IOException;
@@ -22,242 +21,180 @@ import com.sun.net.httpserver.HttpExchange;
 
 public class SubscribeHandler extends BaseHandler {
 
-    private record HandlerResponse(
-            int statusCode,
-            String html,
-            String redirectLocation
-    ) {}
+  private record HandlerResponse(int statusCode, String html, String redirectLocation) {}
 
-    private static final String SUBSCRIBE_PAGE = "subscribe.html";
+  private static final String SUBSCRIBE_PAGE = "subscribe.html";
 
-    private final SubscriptionService subscriptionService;
-    private final LocaleResolver localeResolver;
+  private final SubscriptionService subscriptionService;
+  private final LocaleResolver localeResolver;
 
-    public SubscribeHandler(
-            SubscriptionService subscriptionService,
-            LocaleResolver localeResolver
-    ) {
-        this.subscriptionService = Objects.requireNonNull(
-                subscriptionService,
-                "subscriptionService cannot be null"
-        );
-        this.localeResolver = Objects.requireNonNull(
-                localeResolver,
-                "localeResolver cannot be null"
-        );
+  public SubscribeHandler(SubscriptionService subscriptionService, LocaleResolver localeResolver) {
+    this.subscriptionService =
+        Objects.requireNonNull(subscriptionService, "subscriptionService cannot be null");
+    this.localeResolver = Objects.requireNonNull(localeResolver, "localeResolver cannot be null");
+  }
+
+  @Override
+  public void handle(HttpExchange exchange) throws Exception {
+    String method = exchange.getRequestMethod();
+
+    if (!isMethodAllowed(exchange, "GET", "POST")) {
+      return;
     }
 
-    @Override
-    public void handle(HttpExchange exchange) throws Exception {
-        String method = exchange.getRequestMethod();
+    String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
+    Locale locale = localeResolver.resolve(acceptLanguage);
+    Messages messages = new Messages(locale);
+    String template = LocalizedPageCache.getPage(SUBSCRIBE_PAGE, locale);
+    SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
 
-        if (!isMethodAllowed(exchange, "GET", "POST")) {
-            return;
-        }
+    HandlerResponse response;
 
-        String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
-        Locale locale = localeResolver.resolve(acceptLanguage);
-        Messages messages = new Messages(locale);
-        String template = LocalizedPageCache.getPage(SUBSCRIBE_PAGE, locale);
-        SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
-
-        HandlerResponse response;
-
-        if ("GET".equalsIgnoreCase(method)) {
-            response = new HandlerResponse(
-                    200,
-                    renderer.renderInitial(),
-                    null
-            );
-        } else {
-            response = handlePost(exchange, renderer, messages);
-        }
-
-        if (response.redirectLocation() != null) {
-            sendRedirect(exchange, response.redirectLocation());
-        } else {
-            sendHtml(exchange, response.statusCode(), response.html());
-        }
+    if ("GET".equalsIgnoreCase(method)) {
+      response = new HandlerResponse(200, renderer.renderInitial(), null);
+    } else {
+      response = handlePost(exchange, renderer, messages);
     }
 
-    private HandlerResponse handlePost(
-            HttpExchange exchange,
-            SubscribeTemplateRenderer renderer,
-            Messages messages
-    ) throws IOException {
+    if (response.redirectLocation() != null) {
+      sendRedirect(exchange, response.redirectLocation());
+    } else {
+      sendHtml(exchange, response.statusCode(), response.html());
+    }
+  }
 
-        String body = readBodyUtf8(exchange);
+  private HandlerResponse handlePost(
+      HttpExchange exchange, SubscribeTemplateRenderer renderer, Messages messages)
+      throws IOException {
 
-        String name = extractFormParamOrEmpty(body, "name");
-        String rawWebsite = extractFormParamOrEmpty(body, "website");
-        String rawUri = extractFormParamOrEmpty(body, "uri");
-        String action = extractFormParamOrEmpty(body, "action");
-        String token = extractFormParamOrEmpty(body, "token");
+    String body = readBodyUtf8(exchange);
 
-        WebSourceUri parsedWebsite = null;
+    String name = extractFormParamOrEmpty(body, "name");
+    String rawWebsite = extractFormParamOrEmpty(body, "website");
+    String rawUri = extractFormParamOrEmpty(body, "uri");
+    String action = extractFormParamOrEmpty(body, "action");
+    String token = extractFormParamOrEmpty(body, "token");
 
-        if (!rawWebsite.isBlank()) {
-            try {
-                parsedWebsite = WebSourceUri.parse(rawWebsite.trim());
-            } catch (IllegalArgumentException e) {
-                SubscriptionOptions invalidWebsiteOptions =
-                        new SubscriptionOptions(name, null);
+    WebSourceUri parsedWebsite = null;
 
-                return badRequest(
-                        renderer,
-                        invalidWebsiteOptions,
-                        rawUri,
-                        messages.get("error.subscribe.invalid-website")
-                );
-            }
-        }
+    if (!rawWebsite.isBlank()) {
+      try {
+        parsedWebsite = WebSourceUri.parse(rawWebsite.trim());
+      } catch (IllegalArgumentException e) {
+        SubscriptionOptions invalidWebsiteOptions = new SubscriptionOptions(name, null);
 
-        SubscriptionOptions options = new SubscriptionOptions(name, parsedWebsite);
-
-        if (rawUri.isBlank()) {
-        	return badRequest(
-        	        renderer,
-        	        options,
-        	        rawUri,
-        	        messages.get("error.subscribe.missing-feed-uri")
-        	);
-        }
-
-        WebSourceUri parsedUri;
-
-        try {
-            parsedUri = WebSourceUri.parse(rawUri.trim());
-        } catch (IllegalArgumentException e) {
-        	return badRequest(
-        	        renderer,
-        	        options,
-        	        rawUri,
-        	        messages.get("error.subscribe.invalid-feed-uri")
-        	);
-        }
-
-        if ("confirm".equals(action) && !token.isBlank()) {
-            return handleConfirm(renderer, token, parsedUri, options, messages);
-        }
-
-        return handlePreview(renderer, parsedUri, options, messages);
+        return badRequest(
+            renderer,
+            invalidWebsiteOptions,
+            rawUri,
+            messages.get("error.subscribe.invalid-website"));
+      }
     }
 
-    private HandlerResponse handleConfirm(
-            SubscribeTemplateRenderer renderer,
-            String token,
-            WebSourceUri parsedUri,
-            SubscriptionOptions options,
-            Messages messages
-    ) {
-        try {
-            Optional<PullAttempt> confirmed =
-                    subscriptionService.confirmSubscription(token, options);
+    SubscriptionOptions options = new SubscriptionOptions(name, parsedWebsite);
 
-            if (confirmed.isPresent()) {
-                return new HandlerResponse(
-                        303,
-                        null,
-                        "/subscriptions"
-                );
-            }
-
-            return badRequest(
-                    renderer,
-                    options,
-                    parsedUri.toString(),
-                    messages.get("error.subscribe.preview-expired")
-            );
-
-        } catch (PersistenceException e) {
-            return new HandlerResponse(
-                    500,
-                    renderForm(
-                            renderer,
-                            options,
-                            parsedUri.toString(),
-                            null,
-                            messages.get("error.subscribe.save-failed")
-                    ),
-                    null
-            );
-        }
+    if (rawUri.isBlank()) {
+      return badRequest(
+          renderer, options, rawUri, messages.get("error.subscribe.missing-feed-uri"));
     }
 
-    private HandlerResponse handlePreview(
-            SubscribeTemplateRenderer renderer,
-            WebSourceUri parsedUri,
-            SubscriptionOptions options,
-            Messages messages
-    ) {
-        try {
-            ValidationPreview preview =
-                    subscriptionService.previewSubscription(parsedUri, options);
+    WebSourceUri parsedUri;
 
-            return new HandlerResponse(
-                    200,
-                    renderForm(
-                            renderer,
-                            options,
-                            parsedUri.toString(),
-                            preview,
-                            null
-                    ),
-                    null
-            );
-
-        } catch (RuntimeException e) {
-            String errorMessage =
-                    ThrowableUtils.hasCause(e, HostResolutionException.class)
-                            ? messages.get("error.subscribe.host-resolution")
-                            : messages.get("error.subscribe.analysis-failed");
-
-            return badRequest(
-                    renderer,
-                    options,
-                    parsedUri.toString(),
-                    errorMessage
-            );
-        }
+    try {
+      parsedUri = WebSourceUri.parse(rawUri.trim());
+    } catch (IllegalArgumentException e) {
+      return badRequest(
+          renderer, options, rawUri, messages.get("error.subscribe.invalid-feed-uri"));
     }
 
-    private String renderForm(
-            SubscribeTemplateRenderer renderer,
-            SubscriptionOptions options,
-            String uri,
-            ValidationPreview preview,
-            String errorMessage
-    ) {
-        SubscriptionOptions effectiveOptions =
-                SubscriptionOptions.emptyIfNull(options);
-
-        String name = effectiveOptions.customTitle();
-
-        String website = effectiveOptions.customWebsite() != null
-                ? effectiveOptions.customWebsite().toString()
-                : null;
-
-        if (errorMessage != null && !errorMessage.isBlank()) {
-            return renderer.renderError(name, website, uri, errorMessage);
-        }
-
-        if (preview != null) {
-            return renderer.renderPreview(name, website, uri, preview);
-        }
-
-        return renderer.renderInitial();
+    if ("confirm".equals(action) && !token.isBlank()) {
+      return handleConfirm(renderer, token, parsedUri, options, messages);
     }
-    
-    private HandlerResponse badRequest(
-            SubscribeTemplateRenderer renderer,
-            SubscriptionOptions options,
-            String uri,
-            String errorMessage
-    ) {
-        return new HandlerResponse(
-                400,
-                renderForm(renderer, options, uri, null, errorMessage),
-                null
-        );
+
+    return handlePreview(renderer, parsedUri, options, messages);
+  }
+
+  private HandlerResponse handleConfirm(
+      SubscribeTemplateRenderer renderer,
+      String token,
+      WebSourceUri parsedUri,
+      SubscriptionOptions options,
+      Messages messages) {
+    try {
+      Optional<PullAttempt> confirmed = subscriptionService.confirmSubscription(token, options);
+
+      if (confirmed.isPresent()) {
+        return new HandlerResponse(303, null, "/subscriptions");
+      }
+
+      return badRequest(
+          renderer, options, parsedUri.toString(), messages.get("error.subscribe.preview-expired"));
+
+    } catch (PersistenceException e) {
+      return new HandlerResponse(
+          500,
+          renderForm(
+              renderer,
+              options,
+              parsedUri.toString(),
+              null,
+              messages.get("error.subscribe.save-failed")),
+          null);
     }
+  }
+
+  private HandlerResponse handlePreview(
+      SubscribeTemplateRenderer renderer,
+      WebSourceUri parsedUri,
+      SubscriptionOptions options,
+      Messages messages) {
+    try {
+      ValidationPreview preview = subscriptionService.previewSubscription(parsedUri, options);
+
+      return new HandlerResponse(
+          200, renderForm(renderer, options, parsedUri.toString(), preview, null), null);
+
+    } catch (RuntimeException e) {
+      String errorMessage =
+          ThrowableUtils.hasCause(e, HostResolutionException.class)
+              ? messages.get("error.subscribe.host-resolution")
+              : messages.get("error.subscribe.analysis-failed");
+
+      return badRequest(renderer, options, parsedUri.toString(), errorMessage);
+    }
+  }
+
+  private String renderForm(
+      SubscribeTemplateRenderer renderer,
+      SubscriptionOptions options,
+      String uri,
+      ValidationPreview preview,
+      String errorMessage) {
+    SubscriptionOptions effectiveOptions = SubscriptionOptions.emptyIfNull(options);
+
+    String name = effectiveOptions.customTitle();
+
+    String website =
+        effectiveOptions.customWebsite() != null
+            ? effectiveOptions.customWebsite().toString()
+            : null;
+
+    if (errorMessage != null && !errorMessage.isBlank()) {
+      return renderer.renderError(name, website, uri, errorMessage);
+    }
+
+    if (preview != null) {
+      return renderer.renderPreview(name, website, uri, preview);
+    }
+
+    return renderer.renderInitial();
+  }
+
+  private HandlerResponse badRequest(
+      SubscribeTemplateRenderer renderer,
+      SubscriptionOptions options,
+      String uri,
+      String errorMessage) {
+    return new HandlerResponse(400, renderForm(renderer, options, uri, null, errorMessage), null);
+  }
 }

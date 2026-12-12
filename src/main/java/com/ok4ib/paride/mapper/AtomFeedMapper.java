@@ -10,32 +10,32 @@ import com.ok4ib.paride.parser.atom.AtomLink;
 
 public class AtomFeedMapper implements FeedMapper<AtomFeed> {
 
-    @Override
-    public MappedFeed map(AtomFeed feed) {
-        String websiteUrl = feed.links().stream()
-                .filter(link -> link.rel() == null
-                        || link.rel().equals("alternate"))
-                .map(AtomLink::href)
-                .findFirst()
-                .orElse(null);
+  @Override
+  public MappedFeed map(AtomFeed feed) {
+    String websiteUrl =
+        feed.links().stream()
+            .filter(link -> link.rel() == null || link.rel().equals("alternate"))
+            .map(AtomLink::href)
+            .findFirst()
+            .orElse(null);
 
-        List<MappedEntry> entries = feed.entries().stream()
-                .map(entry -> new MappedEntry(
-                        FeedFormat.ATOM,
-                        entry.title(),
-                        entry.links().stream()
-                                .filter(link -> link.rel() == null
-                                        || link.rel().equals("alternate"))
-                                .map(AtomLink::href)
-                                .findFirst()
-                                .orElse(null),
-                        entry.summary(),
-                        entry.content(),
-                        entry.contentSrc(),
-                        entry.published()
-                ))
-                .toList();
+    List<MappedEntry> entries =
+        feed.entries().stream()
+            .map(entry ->
+                new MappedEntry(
+                    FeedFormat.ATOM,
+                    entry.title(),
+                    entry.links().stream()
+                        .filter(link -> link.rel() == null || link.rel().equals("alternate"))
+                        .map(AtomLink::href)
+                        .findFirst()
+                        .orElse(null),
+                    entry.summary(),
+                    entry.content(),
+                    entry.contentSrc(),
+                    entry.published()))
+            .toList();
 
-        return new MappedFeed(feed.title(), websiteUrl, entries);
-    }
+    return new MappedFeed(feed.title(), websiteUrl, entries);
+  }
 }

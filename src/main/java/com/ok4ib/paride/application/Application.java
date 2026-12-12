@@ -23,58 +23,55 @@ import com.ok4ib.paride.webui.WebRouter;
 
 public final class Application {
 
-    private Application() {
+  private Application() {}
+
+  public static void main(String[] args) {
+    try {
+      ConnectionFactory connectionFactory = new ConnectionFactory();
+      DatabaseInitializer.createSchemaIfNeeded(connectionFactory);
+
+      SubscriptionsDao subscriptionsDao = new SubscriptionsDao();
+      PullAttemptsDao pullAttemptsDao = new PullAttemptsDao();
+      EntriesDao entriesDao = new EntriesDao();
+
+      HttpFetcher httpFetcher = new HttpFetcher();
+      XmlSourceParser webSourceParser = new XmlSourceParser();
+      PullService pullService = new PullService(httpFetcher, webSourceParser);
+
+      FeedMappingService feedMappingService = new FeedMappingService();
+      FeedEntryNormalizer feedEntryNormalizer = new FeedEntryNormalizer();
+
+      EntryFingerprintService fingerprintService = new EntryFingerprintService();
+      LocaleResolver localeResolver = new LocaleResolver();
+      NewWebEntryFactory newWebEntryFactory = new NewWebEntryFactory(fingerprintService);
+
+      ValidationCache validationCache = new ValidationCache();
+
+      SubscriptionService subscriptionService =
+          new SubscriptionService(
+              subscriptionsDao,
+              pullAttemptsDao,
+              entriesDao,
+              connectionFactory,
+              pullService,
+              validationCache,
+              feedMappingService,
+              feedEntryNormalizer,
+              newWebEntryFactory);
+
+      EntriesService entriesService = new EntriesService(connectionFactory, entriesDao);
+
+      LocalHttpServer server = new LocalHttpServer(InetAddress.getLoopbackAddress(), 0);
+      new WebRouter(server, subscriptionService, entriesService, localeResolver);
+
+      server.start();
+
+      System.out.println("Web UI active on http://127.0.0.1:" + server.getPort() + "/");
+
+    } catch (Exception e) {
+      System.err.println("Critical Error during Paride startup:");
+      e.printStackTrace();
+      System.exit(1);
     }
-
-    public static void main(String[] args) {
-        try {
-            ConnectionFactory connectionFactory = new ConnectionFactory();
-            DatabaseInitializer.createSchemaIfNeeded(connectionFactory);
-
-            SubscriptionsDao subscriptionsDao = new SubscriptionsDao();
-            PullAttemptsDao pullAttemptsDao = new PullAttemptsDao();
-            EntriesDao entriesDao = new EntriesDao();
-
-            HttpFetcher httpFetcher = new HttpFetcher();
-            XmlSourceParser webSourceParser = new XmlSourceParser();
-            PullService pullService = new PullService(httpFetcher, webSourceParser);
-
-            FeedMappingService feedMappingService = new FeedMappingService();
-            FeedEntryNormalizer feedEntryNormalizer = new FeedEntryNormalizer();
-
-            EntryFingerprintService fingerprintService = new EntryFingerprintService();
-            LocaleResolver localeResolver = new LocaleResolver();
-            NewWebEntryFactory newWebEntryFactory =
-                    new NewWebEntryFactory(fingerprintService);
-
-            ValidationCache validationCache = new ValidationCache();
-
-            SubscriptionService subscriptionService = new SubscriptionService(
-                    subscriptionsDao,
-                    pullAttemptsDao,
-                    entriesDao,
-                    connectionFactory,
-                    pullService,
-                    validationCache,
-                    feedMappingService,
-                    feedEntryNormalizer,
-                    newWebEntryFactory
-            );
-
-            EntriesService entriesService =
-                    new EntriesService(connectionFactory, entriesDao);
-
-            LocalHttpServer server = new LocalHttpServer(InetAddress.getLoopbackAddress(), 0);
-            new WebRouter(server, subscriptionService, entriesService, localeResolver);
-
-            server.start();
-
-			System.out.println("Web UI active on http://127.0.0.1:" + server.getPort() + "/");
-
-        } catch (Exception e) {
-            System.err.println("Critical Error during Paride startup:");
-            e.printStackTrace();
-            System.exit(1);
-        }
-    }
+  }
 }

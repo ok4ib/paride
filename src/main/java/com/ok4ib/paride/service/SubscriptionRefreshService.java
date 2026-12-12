@@ -1,4 +1,3 @@
-
 package com.ok4ib.paride.service;
 
 import java.util.List;
@@ -15,52 +14,44 @@ import com.ok4ib.paride.normalizer.FeedEntryNormalizer;
 
 public class SubscriptionRefreshService {
 
-    private final PullService pullService;
-    private final FeedMappingService feedMappingService;
-    private final FeedEntryNormalizer feedEntryNormalizer;
-    private final NewWebEntryFactory newWebEntryFactory;
+  private final PullService pullService;
+  private final FeedMappingService feedMappingService;
+  private final FeedEntryNormalizer feedEntryNormalizer;
+  private final NewWebEntryFactory newWebEntryFactory;
 
-    public SubscriptionRefreshService(
-            PullService pullService,
-            FeedMappingService feedMappingService,
-            FeedEntryNormalizer feedEntryNormalizer,
-            NewWebEntryFactory newWebEntryFactory) {
+  public SubscriptionRefreshService(
+      PullService pullService,
+      FeedMappingService feedMappingService,
+      FeedEntryNormalizer feedEntryNormalizer,
+      NewWebEntryFactory newWebEntryFactory) {
 
-        this.pullService = Objects.requireNonNull(pullService);
-        this.feedMappingService = Objects.requireNonNull(feedMappingService);
-        this.feedEntryNormalizer = Objects.requireNonNull(feedEntryNormalizer);
-        this.newWebEntryFactory = Objects.requireNonNull(newWebEntryFactory);
-    }
+    this.pullService = Objects.requireNonNull(pullService);
+    this.feedMappingService = Objects.requireNonNull(feedMappingService);
+    this.feedEntryNormalizer = Objects.requireNonNull(feedEntryNormalizer);
+    this.newWebEntryFactory = Objects.requireNonNull(newWebEntryFactory);
+  }
 
-    public RefreshResult refresh(SavedSubscription subscription) {
-        Objects.requireNonNull(subscription, "subscription cannot be null");
+  public RefreshResult refresh(SavedSubscription subscription) {
+    Objects.requireNonNull(subscription, "subscription cannot be null");
 
-        // Recupera il feed e ne esegue il parsing
-        PullAttempt pullAttempt = pullService.pullSource(subscription);
+    // Recupera il feed e ne esegue il parsing
+    PullAttempt pullAttempt = pullService.pullSource(subscription);
 
-        // Mapping
-        MappedFeed mappedFeed = feedMappingService.map(
-                pullAttempt.parsingAttempt().parsedXml()
-        );
+    // Mapping
+    MappedFeed mappedFeed = feedMappingService.map(pullAttempt.parsingAttempt().parsedXml());
 
-        // Normalizzazione
-        List<EntryData> normalizedEntries =
-                feedEntryNormalizer.normalizeAll(mappedFeed.entries());
+    // Normalizzazione
+    List<EntryData> normalizedEntries = feedEntryNormalizer.normalizeAll(mappedFeed.entries());
 
-        // Costruzione degli articoli con fingerprint
-        var entries = newWebEntryFactory.createAll(
-                new com.ok4ib.paride.model.subscription.SubscriptionId(
-                        subscription.id()
-                ),
-                pullAttempt.fetchedAt(),
-                normalizedEntries
-        );
+    // Costruzione degli articoli con fingerprint
+    var entries =
+        newWebEntryFactory.createAll(
+            new com.ok4ib.paride.model.subscription.SubscriptionId(subscription.id()),
+            pullAttempt.fetchedAt(),
+            normalizedEntries);
 
-        // Risultato dell'aggiornamento
-        return new RefreshResult(
-                entries,
-                pullAttempt.httpReport(),
-                pullAttempt.parsingAttempt().parsingReport()
-        );
-    }
+    // Risultato dell'aggiornamento
+    return new RefreshResult(
+        entries, pullAttempt.httpReport(), pullAttempt.parsingAttempt().parsingReport());
+  }
 }

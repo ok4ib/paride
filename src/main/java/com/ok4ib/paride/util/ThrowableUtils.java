@@ -7,19 +7,18 @@ import java.util.Set;
 
 public final class ThrowableUtils {
 
-    private ThrowableUtils() {
-    }
+  private ThrowableUtils() {}
 
-    public static boolean hasCause(Throwable root, Class<? extends Throwable> targetType) {
-        Objects.requireNonNull(targetType, "targetType must not be null");
-        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        Throwable current = root;
-        while (current != null && visited.add(current)) {
-            if (targetType.isInstance(current)) {
-                return true;
-            }
-            current = current.getCause();
-        }
-        return false;
+  public static boolean hasCause(Throwable root, Class<? extends Throwable> targetType) {
+    Objects.requireNonNull(targetType, "targetType must not be null");
+    Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+    Throwable current = root;
+    while (current != null && visited.add(current)) {
+      if (targetType.isInstance(current)) {
+        return true;
+      }
+      current = current.getCause();
     }
+    return false;
+  }
 }

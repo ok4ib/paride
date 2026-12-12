@@ -4,13 +4,13 @@ import java.io.IOException;
 
 public class HttpFetchException extends IOException {
 
-    private static final long serialVersionUID = 1L;
+  private static final long serialVersionUID = 1L;
 
-    public HttpFetchException(String message) {
-        super(message);
-    }
+  public HttpFetchException(String message) {
+    super(message);
+  }
 
-    public HttpFetchException(String message, Throwable cause) {
-        super(message, cause);
-    }
+  public HttpFetchException(String message, Throwable cause) {
+    super(message, cause);
+  }
 }

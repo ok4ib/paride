@@ -15,98 +15,82 @@ import com.ok4ib.paride.persistence.dao.EntriesDao;
 
 public class EntriesService {
 
-    private final ConnectionFactory connectionFactory;
-    private final EntriesDao entriesDao;
+  private final ConnectionFactory connectionFactory;
+  private final EntriesDao entriesDao;
 
-    public EntriesService(
-            ConnectionFactory connectionFactory,
-            EntriesDao entriesDao) {
+  public EntriesService(ConnectionFactory connectionFactory, EntriesDao entriesDao) {
 
-        this.connectionFactory =
-            Objects.requireNonNull(connectionFactory);
+    this.connectionFactory = Objects.requireNonNull(connectionFactory);
 
-        this.entriesDao =
-            Objects.requireNonNull(entriesDao);
+    this.entriesDao = Objects.requireNonNull(entriesDao);
+  }
+
+  public List<StoredWebEntry> loadBySubscriptionId(SubscriptionId subscriptionId) {
+
+    Objects.requireNonNull(subscriptionId, "subscriptionId cannot be null");
+
+    try (Connection conn = connectionFactory.getConnection()) {
+      return entriesDao.findBySubscriptionId(conn, subscriptionId);
+    } catch (SQLException e) {
+      throw new PersistenceException(
+          "Failed to load entries for subscription " + subscriptionId, e);
+    }
+  }
+
+  public List<StoredWebEntry> saveAll(List<NewWebEntry> entries) {
+    Objects.requireNonNull(entries, "entries cannot be null");
+
+    if (entries.isEmpty()) {
+      return List.of();
     }
 
-    public List<StoredWebEntry> loadBySubscriptionId(
-            SubscriptionId subscriptionId) {
+    try (Connection conn = connectionFactory.getConnection()) {
+      return entriesDao.saveAll(conn, entries);
+    } catch (SQLException e) {
+      throw new PersistenceException("Failed to save entries", e);
+    }
+  }
 
-        Objects.requireNonNull(subscriptionId, "subscriptionId cannot be null");
-
-        try (Connection conn = connectionFactory.getConnection()) {
-            return entriesDao.findBySubscriptionId(conn, subscriptionId);
-        } catch (SQLException e) {
-            throw new PersistenceException(
-                "Failed to load entries for subscription " + subscriptionId, e
-            );
-        }
+  public List<StoredWebEntry> loadUnreadPage(int page, int pageSize) {
+    if (page < 1) {
+      throw new IllegalArgumentException("page must be greater than or equal to 1");
     }
 
-    public List<StoredWebEntry> saveAll(List<NewWebEntry> entries) {
-        Objects.requireNonNull(entries, "entries cannot be null");
-
-        if (entries.isEmpty()) {
-            return List.of();
-        }
-
-        try (Connection conn = connectionFactory.getConnection()) {
-            return entriesDao.saveAll(conn, entries);
-        } catch (SQLException e) {
-            throw new PersistenceException("Failed to save entries", e);
-        }
+    if (pageSize <= 0) {
+      throw new IllegalArgumentException("pageSize must be positive");
     }
 
-    public List<StoredWebEntry> loadUnreadPage(int page, int pageSize) {
-        if (page < 1) {
-            throw new IllegalArgumentException("page must be greater than or equal to 1");
-        }
+    int offset = Math.multiplyExact(page - 1, pageSize);
 
-        if (pageSize <= 0) {
-            throw new IllegalArgumentException("pageSize must be positive");
-        }
-
-        int offset = Math.multiplyExact(page - 1, pageSize);
-
-        try (Connection conn = connectionFactory.getConnection()) {
-            return entriesDao.findUnreadPage(conn, pageSize, offset);
-        } catch (SQLException e) {
-            throw new PersistenceException(
-                "Failed to load unread entries for page " + page, e
-            );
-        }
+    try (Connection conn = connectionFactory.getConnection()) {
+      return entriesDao.findUnreadPage(conn, pageSize, offset);
+    } catch (SQLException e) {
+      throw new PersistenceException("Failed to load unread entries for page " + page, e);
     }
+  }
 
-    public StoredWebEntry markAsRead(StoredWebEntry entry) {
-        return setEntryReadStatus(entry, ReadStatus.READ);
+  public StoredWebEntry markAsRead(StoredWebEntry entry) {
+    return setEntryReadStatus(entry, ReadStatus.READ);
+  }
+
+  public StoredWebEntry markAsUnread(StoredWebEntry entry) {
+    return setEntryReadStatus(entry, ReadStatus.UNREAD);
+  }
+
+  private StoredWebEntry setEntryReadStatus(StoredWebEntry entry, ReadStatus readStatus) {
+
+    Objects.requireNonNull(entry, "entry cannot be null");
+    Objects.requireNonNull(readStatus, "readStatus cannot be null");
+
+    try (Connection conn = connectionFactory.getConnection()) {
+      entriesDao.updateReadStatus(conn, entry.entryId(), readStatus);
+
+      return new StoredWebEntry(
+          entry.entryId(), entry.subscriptionId(), readStatus, entry.fetchedAt(), entry.data());
+
+    } catch (SQLException e) {
+      throw new PersistenceException(
+          "Failed to update read status for entry " + entry.entryId(), e);
     }
-
-    public StoredWebEntry markAsUnread(StoredWebEntry entry) {
-        return setEntryReadStatus(entry, ReadStatus.UNREAD);
-    }
-
-    private StoredWebEntry setEntryReadStatus(
-            StoredWebEntry entry,
-            ReadStatus readStatus) {
-
-        Objects.requireNonNull(entry, "entry cannot be null");
-        Objects.requireNonNull(readStatus, "readStatus cannot be null");
-
-        try (Connection conn = connectionFactory.getConnection()) {
-            entriesDao.updateReadStatus(conn, entry.entryId(), readStatus);
-
-            return new StoredWebEntry(
-                entry.entryId(),
-                entry.subscriptionId(),
-                readStatus,
-                entry.fetchedAt(),
-                entry.data()
-            );
-
-        } catch (SQLException e) {
-            throw new PersistenceException(
-                "Failed to update read status for entry " + entry.entryId(), e
-            );
-        }
-    }
+  }
 }

@@ -37,468 +37,456 @@ import javax.net.ssl.SSLParameters;
 
 class HttpFetcherTest {
 
-	/**
-	 * Test double for simulating exceptions thrown by {@link HttpClient#send}.
-	 *
-	 * <p>
-	 * Supports {@link IOException}, {@link InterruptedException}, and
-	 * {@link RuntimeException}.
-	 * </p>
-	 */
-	private static class FailingHttpClient extends HttpClient {
-		private final Exception exception;
-
-		FailingHttpClient(Exception exception) {
-			this.exception = exception;
-		}
-
-		@Override
-		public Optional<CookieHandler> cookieHandler() {
-			return Optional.empty();
-		}
-
-		@Override
-		public Optional<Duration> connectTimeout() {
-			return Optional.empty();
-		}
-
-		@Override
-		public Redirect followRedirects() {
-			return Redirect.NEVER;
-		}
-
-		@Override
-		public Optional<ProxySelector> proxy() {
-			return Optional.empty();
-		}
-
-		@Override
-		public SSLContext sslContext() {
-			try {
-				return SSLContext.getDefault();
-			} catch (NoSuchAlgorithmException e) {
-				throw new IllegalStateException(e);
-			}
-		}
-
-		@Override
-		public SSLParameters sslParameters() {
-			return new SSLParameters();
-		}
-
-		@Override
-		public Optional<Authenticator> authenticator() {
-			return Optional.empty();
-		}
-
-		@Override
-		public Version version() {
-			return Version.HTTP_1_1;
-		}
-
-		@Override
-		public Optional<Executor> executor() {
-			return Optional.empty();
-		}
-
-		@Override
-		public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> responseBodyHandler)
-				throws IOException, InterruptedException {
-
-			if (exception instanceof IOException e) {
-				throw e;
-			}
-
-			if (exception instanceof InterruptedException e) {
-				throw e;
-			}
-
-			if (exception instanceof RuntimeException e) {
-				throw e;
-			}
-
-			throw new IllegalStateException("Unsupported exception type", exception);
-		}
-
-		@Override
-		public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request,
-				BodyHandler<T> responseBodyHandler) {
-			throw new UnsupportedOperationException();
-		}
-
-		@Override
-		public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request, BodyHandler<T> responseBodyHandler,
-				PushPromiseHandler<T> pushPromiseHandler) {
-			throw new UnsupportedOperationException();
-		}
-
-	}
-
-	@Test
-	void shouldRejectNullHttpClient() {
-		assertThrows(NullPointerException.class, () -> new HttpFetcher(null, 1024));
-	}
-
-	@Test
-	void shouldRejectZeroMaxBodySize() {
-		assertThrows(IllegalArgumentException.class,
-				() -> new HttpFetcher(java.net.http.HttpClient.newHttpClient(), 0));
-	}
-
-	@Test
-	void shouldRejectNegativeMaxBodySize() {
-		assertThrows(IllegalArgumentException.class,
-				() -> new HttpFetcher(java.net.http.HttpClient.newHttpClient(), -1));
-	}
-
-	@Test
-	void shouldSendExpectedHttpRequest() throws IOException {
-		AtomicReference<String> method = new AtomicReference<>();
-		AtomicReference<String> path = new AtomicReference<>();
-		AtomicReference<String> accept = new AtomicReference<>();
-		AtomicReference<String> userAgent = new AtomicReference<>();
-
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		server.createContext("/feed", exchange -> {
-			method.set(exchange.getRequestMethod());
-			path.set(exchange.getRequestURI().getPath());
-			accept.set(exchange.getRequestHeaders().getFirst("Accept"));
-			userAgent.set(exchange.getRequestHeaders().getFirst("User-Agent"));
-
-			exchange.sendResponseHeaders(200, -1);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertEquals(200, attempt.httpReport().statusCode());
-			}
-
-			assertEquals("GET", method.get());
-			assertEquals("/feed", path.get());
-			assertEquals("application/rss+xml, application/atom+xml, application/xml, text/xml", accept.get());
-			assertEquals("paride-web-reader/0.1", userAgent.get());
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldReturnNotFoundResponse() throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		server.createContext("/feed", exchange -> {
-			exchange.sendResponseHeaders(404, -1);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertEquals(404, attempt.httpReport().statusCode());
-			}
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldReturnServerErrorResponse() throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		server.createContext("/feed", exchange -> {
-			exchange.sendResponseHeaders(500, -1);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertEquals(500, attempt.httpReport().statusCode());
-			}
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldFollowRedirects() throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		server.createContext("/feed", exchange -> {
-			exchange.getResponseHeaders().set("Location", "/redirected");
-			exchange.sendResponseHeaders(302, -1);
-			exchange.close();
-		});
-
-		server.createContext("/redirected", exchange -> {
-			exchange.sendResponseHeaders(200, -1);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher();
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertEquals(200, attempt.httpReport().statusCode());
-				assertEquals("/redirected", attempt.httpReport().finalUri().value().getPath());
-			}
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldRejectResponseBodyExceedingMaxSize() throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		byte[] body = "This response exceeds the limit".getBytes();
-
-		server.createContext("/feed", exchange -> {
-			exchange.sendResponseHeaders(200, body.length);
-			exchange.getResponseBody().write(body);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 10);
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertThrows(IOException.class, () -> attempt.bodyInputStream().readAllBytes());
-			}
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldAcceptResponseBodyWithinMaxSize() throws IOException {
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-
-		byte[] body = "Hello Paride".getBytes();
-
-		server.createContext("/feed", exchange -> {
-			exchange.sendResponseHeaders(200, body.length);
-			exchange.getResponseBody().write(body);
-			exchange.close();
-		});
-
-		server.start();
-
-		try {
-			String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
-
-			HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), body.length);
-
-			try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
-				assertArrayEquals(body, attempt.bodyInputStream().readAllBytes());
-			}
-
-		} finally {
-			server.stop(0);
-		}
-	}
-
-	@Test
-	void shouldRestoreInterruptStatusWhenRequestIsInterrupted() {
-		HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
-
-		Thread.currentThread().interrupt();
-
-		try {
-			HttpFetchException exception = assertThrows(HttpFetchException.class,
-					() -> fetcher.fetch(WebSourceUri.parse("http://127.0.0.1:8080/feed")));
-
-			assertInstanceOf(InterruptedException.class, exception.getCause());
-			assertTrue(Thread.currentThread().isInterrupted());
-
-		} finally {
-			Thread.interrupted();
-		}
-	}
-
-	@Test
-	void shouldWrapIllegalArgumentException() {
-		IllegalArgumentException clientException = new IllegalArgumentException("Invalid request");
-
-		assertFetchThrows(
-	            clientException,
-	            HttpFetchException.class,
-	            "The given request was not properly built"
-	    );
-	}
-
-	@Test
-	void shouldWrapGenericIOException() {
-		IOException clientException = new IOException("Simulated I/O failure");
-
-		assertFetchThrows(
-	            clientException,
-	            HttpTransportException.class,
-	            "Error sending to or receiving from the HTTP server"
-	    );
-	}
-
-	@Test
-	void shouldWrapConnectionTimeoutException() {
-		HttpConnectTimeoutException clientException = new HttpConnectTimeoutException("Simulated connection timeout");
-
-		assertFetchThrows(
-	            clientException,
-	            HttpTransportException.class,
-	            "HTTP connection timed out"
-	    );
-	}
-
-	@Test
-	void shouldWrapRequestTimeoutException() {
-		HttpTimeoutException clientException = new HttpTimeoutException("Simulated request timeout");
-
-		assertFetchThrows(
-	            clientException,
-	            HttpTransportException.class,
-	            "HTTP request timed out"
-	    );
-	}
-
-	@Test
-	void shouldWrapUnknownHostException() {
-		UnknownHostException clientException = new UnknownHostException("Simulated unknown host");
-
-	    assertFetchThrows(
-	            clientException,
-	            HostResolutionException.class,
-	            "Unable to resolve the server hostname"
-	    );
-	}
-
-	@Test
-	void shouldWrapUnknownHostExceptionAsNestedCause() {
-		UnknownHostException dnsCause = new UnknownHostException("Simulated unknown host");
-
-		IOException clientException = new IOException("Simulated I/O failure", dnsCause);
-
-		HttpFetchException exception = assertFetchThrows(
-	            clientException,
-	            HostResolutionException.class,
-	            "Unable to resolve the server hostname"
-	    );
-
-	    assertSame(dnsCause, exception.getCause().getCause());
-	}
-
-	@Test
-	void shouldWrapUnresolvedAddressException() {
-		UnresolvedAddressException clientException = new UnresolvedAddressException();
-
-	    assertFetchThrows(
-	            clientException,
-	            HostResolutionException.class,
-	            "Unable to resolve the server hostname"
-	    );
-	}
-	
-	@Test
-	void shouldWrapUnresolvedAddressExceptionAsNestedCause() {
-		UnresolvedAddressException addressCause = new UnresolvedAddressException();
-
-		IOException clientException = new IOException("Simulated I/O failure", addressCause);
-
-	    HttpFetchException exception = assertFetchThrows(
-	            clientException,
-	            HostResolutionException.class,
-	            "Unable to resolve the server hostname"
-	    );
-
-	    assertSame(addressCause, exception.getCause().getCause());
-	}
-	
-	@Test
-	void shouldWrapConnectException() {
-		ConnectException clientException = new ConnectException("Simulated connection failure");
-
-	    assertFetchThrows(
-	            clientException,
-	            HttpTransportException.class,
-	            "Unable to connect to the HTTP server"
-	    );
-	}
-
-	@Test
-	void shouldWrapSSLException() {
-		SSLException clientException = new SSLException("Simulated TLS failure");
-
-	    assertFetchThrows(
-	            clientException,
-	            HttpTransportException.class,
-	            "TLS communication failed"
-	    );
-	}
-	
-	/**
-	 * Verifies that {@link HttpFetcher#fetch(WebSourceUri)} throws the expected
-	 * exception when the HTTP client fails.
-	 *
-	 * <p>
-	 * Uses a {@link FailingHttpClient} to simulate the specified client exception
-	 * and verifies the type, message, and cause of the resulting
-	 * {@link HttpFetchException}.
-	 * </p>
-	 *
-	 * @param clientException       the exception to be thrown by the HTTP client
-	 * @param expectedExceptionType the expected type of the
-	 *                              {@link HttpFetchException}
-	 * @param expectedMessage       the expected message of the
-	 *                              {@link HttpFetchException}
-	 * @return the {@link HttpFetchException} thrown by
-	 *         {@link HttpFetcher#fetch(WebSourceUri)}
-	 */
-	private HttpFetchException assertFetchThrows(
-	        Exception clientException,
-	        Class<? extends HttpFetchException> expectedExceptionType,
-	        String expectedMessage) {
-
-	    HttpClient client = new FailingHttpClient(clientException);
-	    HttpFetcher fetcher = new HttpFetcher(client, 1024);
-
-	    HttpFetchException exception = assertThrows(
-	            expectedExceptionType,
-	            () -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed"))
-	    );
-
-	    assertEquals(expectedMessage, exception.getMessage());
-	    assertSame(clientException, exception.getCause());
-
-	    return exception;
-	}
+  /**
+   * Test double for simulating exceptions thrown by {@link HttpClient#send}.
+   *
+   * <p>Supports {@link IOException}, {@link InterruptedException}, and {@link RuntimeException}.
+   */
+  private static class FailingHttpClient extends HttpClient {
+    private final Exception exception;
+
+    FailingHttpClient(Exception exception) {
+      this.exception = exception;
+    }
+
+    @Override
+    public Optional<CookieHandler> cookieHandler() {
+      return Optional.empty();
+    }
+
+    @Override
+    public Optional<Duration> connectTimeout() {
+      return Optional.empty();
+    }
+
+    @Override
+    public Redirect followRedirects() {
+      return Redirect.NEVER;
+    }
+
+    @Override
+    public Optional<ProxySelector> proxy() {
+      return Optional.empty();
+    }
+
+    @Override
+    public SSLContext sslContext() {
+      try {
+        return SSLContext.getDefault();
+      } catch (NoSuchAlgorithmException e) {
+        throw new IllegalStateException(e);
+      }
+    }
+
+    @Override
+    public SSLParameters sslParameters() {
+      return new SSLParameters();
+    }
+
+    @Override
+    public Optional<Authenticator> authenticator() {
+      return Optional.empty();
+    }
+
+    @Override
+    public Version version() {
+      return Version.HTTP_1_1;
+    }
+
+    @Override
+    public Optional<Executor> executor() {
+      return Optional.empty();
+    }
+
+    @Override
+    public <T> HttpResponse<T> send(
+        HttpRequest request, HttpResponse.BodyHandler<T> responseBodyHandler)
+        throws IOException, InterruptedException {
+
+      if (exception instanceof IOException e) {
+        throw e;
+      }
+
+      if (exception instanceof InterruptedException e) {
+        throw e;
+      }
+
+      if (exception instanceof RuntimeException e) {
+        throw e;
+      }
+
+      throw new IllegalStateException("Unsupported exception type", exception);
+    }
+
+    @Override
+    public <T> CompletableFuture<HttpResponse<T>> sendAsync(
+        HttpRequest request, BodyHandler<T> responseBodyHandler) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public <T> CompletableFuture<HttpResponse<T>> sendAsync(
+        HttpRequest request,
+        BodyHandler<T> responseBodyHandler,
+        PushPromiseHandler<T> pushPromiseHandler) {
+      throw new UnsupportedOperationException();
+    }
+  }
+
+  @Test
+  void shouldRejectNullHttpClient() {
+    assertThrows(NullPointerException.class, () -> new HttpFetcher(null, 1024));
+  }
+
+  @Test
+  void shouldRejectZeroMaxBodySize() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new HttpFetcher(java.net.http.HttpClient.newHttpClient(), 0));
+  }
+
+  @Test
+  void shouldRejectNegativeMaxBodySize() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new HttpFetcher(java.net.http.HttpClient.newHttpClient(), -1));
+  }
+
+  @Test
+  void shouldSendExpectedHttpRequest() throws IOException {
+    AtomicReference<String> method = new AtomicReference<>();
+    AtomicReference<String> path = new AtomicReference<>();
+    AtomicReference<String> accept = new AtomicReference<>();
+    AtomicReference<String> userAgent = new AtomicReference<>();
+
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          method.set(exchange.getRequestMethod());
+          path.set(exchange.getRequestURI().getPath());
+          accept.set(exchange.getRequestHeaders().getFirst("Accept"));
+          userAgent.set(exchange.getRequestHeaders().getFirst("User-Agent"));
+
+          exchange.sendResponseHeaders(200, -1);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertEquals(200, attempt.httpReport().statusCode());
+      }
+
+      assertEquals("GET", method.get());
+      assertEquals("/feed", path.get());
+      assertEquals(
+          "application/rss+xml, application/atom+xml, application/xml, text/xml", accept.get());
+      assertEquals("paride-web-reader/0.1", userAgent.get());
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldReturnNotFoundResponse() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          exchange.sendResponseHeaders(404, -1);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertEquals(404, attempt.httpReport().statusCode());
+      }
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldReturnServerErrorResponse() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          exchange.sendResponseHeaders(500, -1);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertEquals(500, attempt.httpReport().statusCode());
+      }
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldFollowRedirects() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          exchange.getResponseHeaders().set("Location", "/redirected");
+          exchange.sendResponseHeaders(302, -1);
+          exchange.close();
+        });
+
+    server.createContext(
+        "/redirected",
+        exchange -> {
+          exchange.sendResponseHeaders(200, -1);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher();
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertEquals(200, attempt.httpReport().statusCode());
+        assertEquals("/redirected", attempt.httpReport().finalUri().value().getPath());
+      }
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldRejectResponseBodyExceedingMaxSize() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    byte[] body = "This response exceeds the limit".getBytes();
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 10);
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertThrows(IOException.class, () -> attempt.bodyInputStream().readAllBytes());
+      }
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldAcceptResponseBodyWithinMaxSize() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+
+    byte[] body = "Hello Paride".getBytes();
+
+    server.createContext(
+        "/feed",
+        exchange -> {
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        });
+
+    server.start();
+
+    try {
+      String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/feed";
+
+      HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), body.length);
+
+      try (var attempt = fetcher.fetch(WebSourceUri.parse(address))) {
+        assertArrayEquals(body, attempt.bodyInputStream().readAllBytes());
+      }
+
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void shouldRestoreInterruptStatusWhenRequestIsInterrupted() {
+    HttpFetcher fetcher = new HttpFetcher(HttpClient.newHttpClient(), 1024);
+
+    Thread.currentThread().interrupt();
+
+    try {
+      HttpFetchException exception =
+          assertThrows(
+              HttpFetchException.class,
+              () -> fetcher.fetch(WebSourceUri.parse("http://127.0.0.1:8080/feed")));
+
+      assertInstanceOf(InterruptedException.class, exception.getCause());
+      assertTrue(Thread.currentThread().isInterrupted());
+
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
+  @Test
+  void shouldWrapIllegalArgumentException() {
+    IllegalArgumentException clientException = new IllegalArgumentException("Invalid request");
+
+    assertFetchThrows(
+        clientException, HttpFetchException.class, "The given request was not properly built");
+  }
+
+  @Test
+  void shouldWrapGenericIOException() {
+    IOException clientException = new IOException("Simulated I/O failure");
+
+    assertFetchThrows(
+        clientException,
+        HttpTransportException.class,
+        "Error sending to or receiving from the HTTP server");
+  }
+
+  @Test
+  void shouldWrapConnectionTimeoutException() {
+    HttpConnectTimeoutException clientException =
+        new HttpConnectTimeoutException("Simulated connection timeout");
+
+    assertFetchThrows(clientException, HttpTransportException.class, "HTTP connection timed out");
+  }
+
+  @Test
+  void shouldWrapRequestTimeoutException() {
+    HttpTimeoutException clientException = new HttpTimeoutException("Simulated request timeout");
+
+    assertFetchThrows(clientException, HttpTransportException.class, "HTTP request timed out");
+  }
+
+  @Test
+  void shouldWrapUnknownHostException() {
+    UnknownHostException clientException = new UnknownHostException("Simulated unknown host");
+
+    assertFetchThrows(
+        clientException, HostResolutionException.class, "Unable to resolve the server hostname");
+  }
+
+  @Test
+  void shouldWrapUnknownHostExceptionAsNestedCause() {
+    UnknownHostException dnsCause = new UnknownHostException("Simulated unknown host");
+
+    IOException clientException = new IOException("Simulated I/O failure", dnsCause);
+
+    HttpFetchException exception =
+        assertFetchThrows(
+            clientException,
+            HostResolutionException.class,
+            "Unable to resolve the server hostname");
+
+    assertSame(dnsCause, exception.getCause().getCause());
+  }
+
+  @Test
+  void shouldWrapUnresolvedAddressException() {
+    UnresolvedAddressException clientException = new UnresolvedAddressException();
+
+    assertFetchThrows(
+        clientException, HostResolutionException.class, "Unable to resolve the server hostname");
+  }
+
+  @Test
+  void shouldWrapUnresolvedAddressExceptionAsNestedCause() {
+    UnresolvedAddressException addressCause = new UnresolvedAddressException();
+
+    IOException clientException = new IOException("Simulated I/O failure", addressCause);
+
+    HttpFetchException exception =
+        assertFetchThrows(
+            clientException,
+            HostResolutionException.class,
+            "Unable to resolve the server hostname");
+
+    assertSame(addressCause, exception.getCause().getCause());
+  }
+
+  @Test
+  void shouldWrapConnectException() {
+    ConnectException clientException = new ConnectException("Simulated connection failure");
+
+    assertFetchThrows(
+        clientException, HttpTransportException.class, "Unable to connect to the HTTP server");
+  }
+
+  @Test
+  void shouldWrapSSLException() {
+    SSLException clientException = new SSLException("Simulated TLS failure");
+
+    assertFetchThrows(clientException, HttpTransportException.class, "TLS communication failed");
+  }
+
+  /**
+   * Verifies that {@link HttpFetcher#fetch(WebSourceUri)} throws the expected exception when the
+   * HTTP client fails.
+   *
+   * <p>Uses a {@link FailingHttpClient} to simulate the specified client exception and verifies the
+   * type, message, and cause of the resulting {@link HttpFetchException}.
+   *
+   * @param clientException the exception to be thrown by the HTTP client
+   * @param expectedExceptionType the expected type of the {@link HttpFetchException}
+   * @param expectedMessage the expected message of the {@link HttpFetchException}
+   * @return the {@link HttpFetchException} thrown by {@link HttpFetcher#fetch(WebSourceUri)}
+   */
+  private HttpFetchException assertFetchThrows(
+      Exception clientException,
+      Class<? extends HttpFetchException> expectedExceptionType,
+      String expectedMessage) {
+
+    HttpClient client = new FailingHttpClient(clientException);
+    HttpFetcher fetcher = new HttpFetcher(client, 1024);
+
+    HttpFetchException exception =
+        assertThrows(
+            expectedExceptionType,
+            () -> fetcher.fetch(WebSourceUri.parse("http://localhost/feed")));
+
+    assertEquals(expectedMessage, exception.getMessage());
+    assertSame(clientException, exception.getCause());
+
+    return exception;
+  }
 }

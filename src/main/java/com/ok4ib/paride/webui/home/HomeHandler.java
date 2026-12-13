@@ -53,8 +53,6 @@ public final class HomeHandler extends BaseHandler {
     sendHtml(exchange, 200, html);
   }
 
-
-
   private Map<SubscriptionId, String> loadSubscriptionTitles(List<StoredWebEntry> entries) {
     Set<SubscriptionId> subscriptionIds =
         entries.stream().map(StoredWebEntry::subscriptionId).collect(Collectors.toSet());

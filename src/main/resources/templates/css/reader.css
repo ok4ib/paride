@@ -2,9 +2,9 @@
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-  background-color: var(--surface);
-  border-radius: var(--radius-card);
-  padding: clamp(18px, 4vw, 26px);
+	background-color: var(--surface);
+	border-radius: var(--radius-card);
+	padding: clamp(18px, 4vw, 26px);
 }
 
 .article-card {

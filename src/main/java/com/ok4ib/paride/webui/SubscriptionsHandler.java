@@ -25,17 +25,11 @@ public final class SubscriptionsHandler extends BaseHandler {
 
   @Override
   public void handle(HttpExchange exchange) throws Exception {
-    String method = exchange.getRequestMethod();
 
-    // Accetta SOLO richieste GET
-    if (!"GET".equalsIgnoreCase(method)) {
-      exchange.getResponseHeaders().set("Allow", "GET");
-      exchange.sendResponseHeaders(405, -1);
+    if (!isMethodAllowed(exchange, "GET")) {
       return;
     }
-
-    String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
-    Locale locale = localeResolver.resolve(acceptLanguage);
+    Locale locale = resolveLocale(exchange, localeResolver);
     String html = handleGet(locale);
     sendHtml(exchange, 200, html);
   }

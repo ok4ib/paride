@@ -44,7 +44,7 @@ public final class HomeHandler extends BaseHandler {
     }
 
     Locale locale = resolveLocale(exchange, localeResolver);
-    int page = parsePageParam(exchange.getRequestURI().getRawQuery());
+    int page = parsePageParam(exchange);
     List<StoredWebEntry> unreadEntries = entriesService.loadUnreadPage(page, PAGE_SIZE);
     Map<SubscriptionId, String> subscriptionTitles = loadSubscriptionTitles(unreadEntries);
 
@@ -53,26 +53,7 @@ public final class HomeHandler extends BaseHandler {
     sendHtml(exchange, 200, html);
   }
 
-  private int parsePageParam(String query) {
-    if (query == null) {
-      return 1;
-    }
 
-    for (String param : query.split("&")) {
-      String[] pair = param.split("=", 2);
-
-      if ("page".equals(pair[0]) && pair.length > 1) {
-        try {
-          int p = Integer.parseInt(pair[1]);
-          return Math.max(1, p);
-        } catch (NumberFormatException ignored) {
-          // Ignora valori non numerici
-        }
-      }
-    }
-
-    return 1;
-  }
 
   private Map<SubscriptionId, String> loadSubscriptionTitles(List<StoredWebEntry> entries) {
     Set<SubscriptionId> subscriptionIds =

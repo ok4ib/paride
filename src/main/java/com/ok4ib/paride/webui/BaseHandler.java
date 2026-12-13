@@ -7,6 +7,8 @@ import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
 
 public abstract class BaseHandler implements SafeHttpHandler {
   private static final long MAX_REQUEST_BODY_SIZE = 64 * 1024; // 64 KiB
@@ -78,5 +80,42 @@ public abstract class BaseHandler implements SafeHttpHandler {
     String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
 
     return localeResolver.resolve(acceptLanguage);
+  }
+
+  protected int parsePageParam(HttpExchange exchange) {
+    return getQueryParam(exchange, "page")
+        .map(value -> {
+          try {
+            return Math.max(1, Integer.parseInt(value));
+          } catch (NumberFormatException ignored) {
+            return 1;
+          }
+        })
+        .orElse(1);
+  }
+
+  protected Optional<String> getQueryParam(HttpExchange exchange, String paramName) {
+    Objects.requireNonNull(exchange, "exchange");
+    Objects.requireNonNull(paramName, "paramName");
+
+    if (paramName.isBlank()) {
+      throw new IllegalArgumentException("paramName must not be blank");
+    }
+
+    String query = exchange.getRequestURI().getRawQuery();
+
+    if (query == null || query.isBlank()) {
+      return Optional.empty();
+    }
+
+    for (String param : query.split("&")) {
+      String[] pair = param.split("=", 2);
+
+      if (pair.length == 2 && paramName.equals(pair[0])) {
+        return Optional.of(URLDecoder.decode(pair[1], StandardCharsets.UTF_8));
+      }
+    }
+
+    return Optional.empty();
   }
 }

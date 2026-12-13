@@ -18,10 +18,10 @@ final class LocalizedPageRenderer {
 
     String pageHtml = ClasspathResourceCache.getString(TEMPLATES_DIR + pageName);
 
-    return localizePage(pageHtml, messages, locale, pageTitleKey, pageHeadingKey);
+    return applyTranslations(pageHtml, messages, locale, pageTitleKey, pageHeadingKey);
   }
 
-  private static String localizePage(
+  private static String applyTranslations(
       String pageHtml,
       Messages messages,
       Locale locale,

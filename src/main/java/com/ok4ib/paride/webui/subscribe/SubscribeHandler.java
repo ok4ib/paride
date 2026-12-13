@@ -44,8 +44,7 @@ public class SubscribeHandler extends BaseHandler {
       return;
     }
 
-    String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
-    Locale locale = localeResolver.resolve(acceptLanguage);
+    Locale locale = resolveLocale(exchange, localeResolver);
     Messages messages = new Messages(locale);
     String template =
         LocalizedPageCache.getPage(PAGE_NAME, PAGE_TITLE_KEY, PAGE_HEADING_KEY, locale);

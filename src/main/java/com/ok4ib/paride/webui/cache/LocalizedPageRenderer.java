@@ -13,19 +13,26 @@ final class LocalizedPageRenderer {
 
   private LocalizedPageRenderer() {}
 
-  static String render(String pageName, Locale locale) {
+  static String render(String pageName, String pageTitleKey, String pageHeadingKey, Locale locale) {
     Messages messages = new Messages(locale);
 
     String pageHtml = ClasspathResourceCache.getString(TEMPLATES_DIR + pageName);
 
-    return localizePage(pageHtml, messages, locale);
+    return localizePage(pageHtml, messages, locale, pageTitleKey, pageHeadingKey);
   }
 
-  private static String localizePage(String pageHtml, Messages messages, Locale locale) {
+  private static String localizePage(
+      String pageHtml,
+      Messages messages,
+      Locale locale,
+      String pageTitleKey,
+      String pageHeadingKey) {
 
     return pageHtml
         .replace(TOPBAR_PLACEHOLDER, renderTopbar(messages))
-        .replace("{{locale}}", HtmlUtils.escape(locale.toLanguageTag()));
+        .replace("{{locale}}", HtmlUtils.escape(locale.toLanguageTag()))
+        .replace("{{pageTitle}}", HtmlUtils.escape(messages.get(pageTitleKey)))
+        .replace("{{pageHeading}}", HtmlUtils.escape(messages.get(pageHeadingKey)));
   }
 
   private static String renderTopbar(Messages messages) {

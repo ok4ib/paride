@@ -20,6 +20,10 @@ public final class HomeRenderer {
   private static final DateTimeFormatter FALLBACK_DATE_FORMATTER =
       DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.systemDefault());
 
+  private static final String PAGE_NAME = "home.html";
+  private static final String PAGE_TITLE_KEY = "home.title";
+  private static final String PAGE_HEADING_KEY = "home.heading";
+
   public String render(
       List<StoredWebEntry> entries, Map<SubscriptionId, String> subscriptionTitles, Locale locale) {
 
@@ -30,13 +34,11 @@ public final class HomeRenderer {
     Messages messages = new Messages(locale);
     Instant now = Instant.now();
 
-    String htmlTemplate = LocalizedPageCache.getPage("home.html", locale);
+    String htmlTemplate =
+        LocalizedPageCache.getPage(PAGE_NAME, PAGE_TITLE_KEY, PAGE_HEADING_KEY, locale);
     String articleRowsHtml = renderArticleRows(entries, subscriptionTitles, messages, now);
 
-    return htmlTemplate
-        .replace("{{pageTitle}}", HtmlUtils.escape(messages.get("home.title")))
-        .replace("{{pageHeading}}", HtmlUtils.escape(messages.get("home.heading")))
-        .replace("{{articleRows}}", articleRowsHtml);
+    return htmlTemplate.replace("{{articleRows}}", articleRowsHtml);
   }
 
   private String renderArticleRows(

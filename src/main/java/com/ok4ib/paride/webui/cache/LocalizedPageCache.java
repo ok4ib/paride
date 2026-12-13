@@ -7,20 +7,28 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class LocalizedPageCache {
 
-  private record PageKey(String pageName, Locale locale) {}
+  private record PageKey(
+      String pageName, String pageTitleKey, String pageHeadingKey, Locale locale) {}
 
   private static final Map<PageKey, String> CACHE = new ConcurrentHashMap<>();
 
   private LocalizedPageCache() {}
 
-  public static String getPage(String pageName, Locale locale) {
+  public static String getPage(
+      String pageName, String pageTitleKey, String pageHeadingKey, Locale locale) {
+
     Objects.requireNonNull(pageName, "pageName cannot be null");
+    Objects.requireNonNull(pageTitleKey, "pageTitleKey cannot be null");
+    Objects.requireNonNull(pageHeadingKey, "pageHeadingKey cannot be null");
     Objects.requireNonNull(locale, "locale cannot be null");
 
     String validatedPageName = validatePageName(pageName);
-    PageKey key = new PageKey(validatedPageName, locale);
 
-    return CACHE.computeIfAbsent(key, _ -> LocalizedPageRenderer.render(validatedPageName, locale));
+    PageKey key = new PageKey(validatedPageName, pageTitleKey, pageHeadingKey, locale);
+
+    return CACHE.computeIfAbsent(
+        key,
+        _ -> LocalizedPageRenderer.render(validatedPageName, pageTitleKey, pageHeadingKey, locale));
   }
 
   private static String validatePageName(String pageName) {

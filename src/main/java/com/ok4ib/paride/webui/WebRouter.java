@@ -6,6 +6,8 @@ import com.ok4ib.paride.service.SubscriptionService;
 import com.ok4ib.paride.webui.home.HomeHandler;
 import com.ok4ib.paride.webui.home.HomeRenderer;
 import com.ok4ib.paride.webui.subscribe.SubscribeHandler;
+import com.ok4ib.paride.webui.subscriptions.SubscriptionsHandler;
+import com.ok4ib.paride.webui.subscriptions.SubscriptionsRenderer;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 
@@ -51,7 +53,9 @@ public final class WebRouter {
     register(
         "/css/subscribe.css",
         new StaticFileHandler("/css/subscribe.css", "text/css; charset=UTF-8"));
-    register("/subscriptions", new SubscriptionsHandler(subscriptionService, localeResolver));
+    register(
+        "/subscriptions",
+        new SubscriptionsHandler(subscriptionService, localeResolver, new SubscriptionsRenderer()));
     register("/subscribe", new SubscribeHandler(subscriptionService, localeResolver));
   }
 

@@ -23,7 +23,9 @@ public class SubscribeHandler extends BaseHandler {
 
   private record HandlerResponse(int statusCode, String html, String redirectLocation) {}
 
-  private static final String SUBSCRIBE_PAGE = "subscribe.html";
+  private static final String PAGE_NAME = "subscribe.html";
+  private static final String PAGE_TITLE_KEY = "subscribe.title";
+  private static final String PAGE_HEADING_KEY = "subscribe.heading";
 
   private final SubscriptionService subscriptionService;
   private final LocaleResolver localeResolver;
@@ -45,7 +47,8 @@ public class SubscribeHandler extends BaseHandler {
     String acceptLanguage = exchange.getRequestHeaders().getFirst("Accept-Language");
     Locale locale = localeResolver.resolve(acceptLanguage);
     Messages messages = new Messages(locale);
-    String template = LocalizedPageCache.getPage(SUBSCRIBE_PAGE, locale);
+    String template =
+        LocalizedPageCache.getPage(PAGE_NAME, PAGE_TITLE_KEY, PAGE_HEADING_KEY, locale);
     SubscribeTemplateRenderer renderer = new SubscribeTemplateRenderer(template, locale);
 
     HandlerResponse response;

@@ -1,6 +1,6 @@
 package com.ok4ib.paride.parser.handlers;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.xml.sax.Attributes;
 
@@ -276,7 +276,7 @@ public final class AtomParsingHandler
   @Override
   public ParsingReport getReport() {
     int entryCount = getParsedData().map(feed -> feed.entries().size()).orElse(0);
-    return new ParsingReport(ParsingMethod.ATOM, incompleteDocument, entryCount, List.of());
+    return new ParsingReport(ParsingMethod.ATOM, incompleteDocument, entryCount, Map.of());
   }
 
   /**

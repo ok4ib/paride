@@ -1,7 +1,7 @@
 package com.ok4ib.paride.parser.handlers;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.xml.sax.Attributes;
 import org.xml.sax.Locator;
@@ -19,7 +19,7 @@ public final class UniversalHandler extends DefaultHandler {
 
   private XmlParsingHandler<?, ? extends ParsedXml> delegateHandler;
   private Locator locator;
-  private final List<String> declaredNamespaces = new ArrayList<>();
+  private final Map<String, String> declaredNamespaces = new LinkedHashMap<>();
 
   /**
    * Stores the {@link Locator} provided by the SAX parser and forwards it to the delegate handler
@@ -38,14 +38,16 @@ public final class UniversalHandler extends DefaultHandler {
   /** Records namespace URIs declared in the XML document. */
   @Override
   public void startPrefixMapping(String prefix, String uri) throws SAXException {
-    if (uri != null && !uri.isEmpty() && !declaredNamespaces.contains(uri)) {
-      declaredNamespaces.add(uri);
+    if (prefix == null || uri == null || uri.isBlank()) {
+      return;
     }
+
+    declaredNamespaces.put(prefix, uri);
   }
 
   /** Returns the distinct namespace URIs declared in the document. */
-  public List<String> getDeclaredNamespaces() {
-    return List.copyOf(declaredNamespaces);
+  public Map<String, String> getDeclaredNamespaces() {
+    return Map.copyOf(declaredNamespaces);
   }
 
   /**

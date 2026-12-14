@@ -1,5 +1,7 @@
 package com.ok4ib.paride.parser.handlers;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.xml.sax.Attributes;
 import org.xml.sax.Locator;
@@ -17,6 +19,7 @@ public final class UniversalHandler extends DefaultHandler {
 
   private XmlParsingHandler<?, ? extends ParsedXml> delegateHandler;
   private Locator locator;
+  private final List<String> declaredNamespaces = new ArrayList<>();
 
   /**
    * Stores the {@link Locator} provided by the SAX parser and forwards it to the delegate handler
@@ -30,6 +33,19 @@ public final class UniversalHandler extends DefaultHandler {
     if (delegateHandler != null) {
       delegateHandler.setDocumentLocator(locator);
     }
+  }
+
+  /** Records namespace URIs declared in the XML document. */
+  @Override
+  public void startPrefixMapping(String prefix, String uri) throws SAXException {
+    if (uri != null && !uri.isEmpty() && !declaredNamespaces.contains(uri)) {
+      declaredNamespaces.add(uri);
+    }
+  }
+
+  /** Returns the distinct namespace URIs declared in the document. */
+  public List<String> getDeclaredNamespaces() {
+    return List.copyOf(declaredNamespaces);
   }
 
   /**
@@ -82,7 +98,14 @@ public final class UniversalHandler extends DefaultHandler {
    * @return the {@link ParsingReport}, or {@code null} if no delegate handler has been initialized
    */
   public Optional<ParsingReport> getParsingReport() {
-    return Optional.ofNullable(delegateHandler).map(XmlParsingHandler::getReport);
+    return Optional.ofNullable(delegateHandler)
+        .map(XmlParsingHandler::getReport)
+        .map(report ->
+            new ParsingReport(
+                report.detectedMethod(),
+                report.incompleteDocument(),
+                report.numberOfEntries(),
+                getDeclaredNamespaces()));
   }
 
   /**

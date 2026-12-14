@@ -1,5 +1,6 @@
 package com.ok4ib.paride.parser.handlers;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.xml.sax.Attributes;
@@ -197,6 +198,6 @@ public final class RssParsingHandler
   public ParsingReport getReport() {
     int entryCount = getParsedData().map(feed -> feed.channel().items().size()).orElse(0);
 
-    return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount);
+    return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
   }
 }

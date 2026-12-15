@@ -1,12 +1,14 @@
 package com.ok4ib.paride.parser.handlers;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.xml.sax.Attributes;
 import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
+
+import com.ok4ib.paride.model.parsing.NamespaceDeclaration;
 import com.ok4ib.paride.model.parsing.ParsingReport;
 import com.ok4ib.paride.parser.ParsedXml;
 import com.ok4ib.paride.parser.exceptions.UnknownSourceException;
@@ -19,7 +21,7 @@ public final class UniversalHandler extends DefaultHandler {
 
   private XmlParsingHandler<?, ? extends ParsedXml> delegateHandler;
   private Locator locator;
-  private final Map<String, String> declaredNamespaces = new LinkedHashMap<>();
+  private final List<NamespaceDeclaration> declaredNamespaces = new ArrayList<>();
 
   /**
    * Stores the {@link Locator} provided by the SAX parser and forwards it to the delegate handler
@@ -35,19 +37,23 @@ public final class UniversalHandler extends DefaultHandler {
     }
   }
 
-  /** Records namespace URIs declared in the XML document. */
+  /**
+   * SAX guarantees that all {@code startPrefixMapping()} callbacks for an element occur before its
+   * corresponding {@code startElement()} callback. However, the order of multiple namespace mapping
+   * callbacks is not guaranteed.
+   */
   @Override
   public void startPrefixMapping(String prefix, String uri) throws SAXException {
-    if (prefix == null || uri == null || uri.isBlank()) {
+    if (uri == null || uri.isBlank()) {
       return;
     }
 
-    declaredNamespaces.put(prefix, uri);
+    declaredNamespaces.add(new NamespaceDeclaration(prefix, uri));
   }
 
   /** Returns the distinct namespace URIs declared in the document. */
-  public Map<String, String> getDeclaredNamespaces() {
-    return Map.copyOf(declaredNamespaces);
+  public List<NamespaceDeclaration> getDeclaredNamespaces() {
+    return List.copyOf(declaredNamespaces);
   }
 
   /**

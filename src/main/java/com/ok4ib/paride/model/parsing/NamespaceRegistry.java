@@ -10,10 +10,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Maintains the history and current validity of XML namespace declarations.
+ * Maintains the history of XML namespace declarations and the current namespace context.
  *
- * <p>Namespace declarations are recorded in encounter order and applied to the namespace context of
- * the element to which they belong.
+ * <p>Namespace declarations are recorded in the order they are received and applied to the
+ * namespace context of the corresponding element.
  *
  * <p>Each element introduces a namespace scope. When an element ends, the namespace bindings
  * modified in its scope are restored to their previous values.
@@ -55,13 +55,14 @@ public final class NamespaceRegistry {
   }
 
   /**
-   * Begins a new element scope and applies its pending namespace declarations.
+   * Begins a new element scope and applies all namespace declarations received through {@link
+   * #add(NamespaceDeclaration)} since the previous call.
+   *
+   * <p>When used with SAX, this method should be called once for every {@code startElement}
+   * callback, after SAX has delivered the corresponding {@code startPrefixMapping} callbacks.
    *
    * <p>Previous mappings are saved so that they can be restored when {@link #endElement()} is
    * called.
-   *
-   * <p>An empty namespace URI represents a namespace undeclaration. In this case, the corresponding
-   * prefix is removed from the active namespace context.
    */
   public void startElement() {
     List<PreviousMapping> previousMappings = new ArrayList<>();
@@ -103,7 +104,7 @@ public final class NamespaceRegistry {
    *
    * @return an immutable list preserving declaration encounter order
    */
-  public List<NamespaceDeclaration> getDeclarations() {
+  public List<NamespaceDeclaration> getDeclarationsHistory() {
     return List.copyOf(declarationsHistory);
   }
 
@@ -119,17 +120,29 @@ public final class NamespaceRegistry {
     return Collections.unmodifiableMap(new LinkedHashMap<>(activeNamespaces));
   }
 
+  /**
+   * Saves the current namespace mapping before applying a new declaration. The previous mapping is
+   * stored so it can be restored when the corresponding namespace scope is closed.
+   *
+   * @param declaration the namespace declaration about to be applied
+   * @param previousMappings the list of previous mappings for the current scope
+   */
   private void savePreviousMapping(
       NamespaceDeclaration declaration, List<PreviousMapping> previousMappings) {
 
     String prefix = declaration.prefix();
-
     boolean previouslyBound = activeNamespaces.containsKey(prefix);
     String previousUri = activeNamespaces.get(prefix);
 
     previousMappings.add(new PreviousMapping(prefix, previouslyBound, previousUri));
   }
 
+  /**
+   * Updates the active namespace mapping according to the given declaration. Removes the mapping if
+   * the namespace URI is empty; otherwise, adds or replaces the mapping for the declared prefix.
+   *
+   * @param declaration the namespace declaration to apply
+   */
   private void updateActiveNamespace(NamespaceDeclaration declaration) {
     String prefix = declaration.prefix();
 
@@ -140,6 +153,14 @@ public final class NamespaceRegistry {
     }
   }
 
+  /**
+   * Restores the namespace mapping to its previous state.
+   *
+   * <p>If the prefix was previously bound, its previous URI is restored. Otherwise, the mapping is
+   * removed.
+   *
+   * @param previous the previous namespace mapping to restore
+   */
   private void restorePreviousMapping(PreviousMapping previous) {
     if (previous.previouslyBound()) {
       activeNamespaces.put(previous.prefix(), previous.previousUri());

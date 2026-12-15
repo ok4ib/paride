@@ -1,6 +1,5 @@
 package com.ok4ib.paride.parser.handlers;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.xml.sax.Attributes;
@@ -9,19 +8,20 @@ import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
 import com.ok4ib.paride.model.parsing.NamespaceDeclaration;
+import com.ok4ib.paride.model.parsing.NamespaceRegistry;
 import com.ok4ib.paride.model.parsing.ParsingReport;
 import com.ok4ib.paride.parser.ParsedXml;
 import com.ok4ib.paride.parser.exceptions.UnknownSourceException;
 
 /**
- * SAX handler that detects the feed format from the root element (Atom or RSS) and delegates
- * parsing to the matching specialized handler.
+ * SAX handler that detects the feed format from the root element (Atom or RSS), tracks namespace
+ * declarations, and delegates parsing to the matching specialized handler.
  */
 public final class UniversalHandler extends DefaultHandler {
 
   private XmlParsingHandler<?, ? extends ParsedXml> delegateHandler;
   private Locator locator;
-  private final List<NamespaceDeclaration> declaredNamespaces = new ArrayList<>();
+  private final NamespaceRegistry namespaceRegistry = new NamespaceRegistry();
 
   /**
    * Stores the {@link Locator} provided by the SAX parser and forwards it to the delegate handler
@@ -38,27 +38,29 @@ public final class UniversalHandler extends DefaultHandler {
   }
 
   /**
-   * SAX guarantees that all {@code startPrefixMapping()} callbacks for an element occur before its
-   * corresponding {@code startElement()} callback. However, the order of multiple namespace mapping
-   * callbacks is not guaranteed.
+   * Records a namespace declaration for the next element.
+   *
+   * <p>SAX invokes this callback before the corresponding {@link #startElement} callback. The
+   * declaration is applied when that callback is received.
+   *
+   * @param prefix namespace prefix, or an empty string for the default namespace
+   * @param uri namespace URI
    */
   @Override
   public void startPrefixMapping(String prefix, String uri) throws SAXException {
-    if (uri == null || uri.isBlank()) {
+    if (uri == null) {
       return;
     }
 
-    declaredNamespaces.add(new NamespaceDeclaration(prefix, uri));
-  }
-
-  /** Returns the distinct namespace URIs declared in the document. */
-  public List<NamespaceDeclaration> getDeclaredNamespaces() {
-    return List.copyOf(declaredNamespaces);
+    namespaceRegistry.add(new NamespaceDeclaration(prefix, uri));
   }
 
   /**
-   * Initializes the delegate handler from the root element on first call, attaches the available
-   * {@link Locator}, and forwards the start event.
+   * Updates the namespace context, initializes the delegate handler from the root element on first
+   * call, attaches the available {@link Locator}, and forwards the start event.
+   *
+   * <p>The namespace context is updated before forwarding the event so that namespace declarations
+   * are available during element processing.
    *
    * @throws UnknownSourceException if the root element is not a supported feed format
    * @throws SAXException if another SAX parsing error occurs
@@ -66,6 +68,8 @@ public final class UniversalHandler extends DefaultHandler {
   @Override
   public void startElement(String uri, String localName, String qName, Attributes attributes)
       throws SAXException {
+
+    namespaceRegistry.startElement();
     if (delegateHandler == null) {
       delegateHandler = handlerForRootElement(uri, localName);
 
@@ -84,11 +88,19 @@ public final class UniversalHandler extends DefaultHandler {
     }
   }
 
+  /**
+   * Forwards the end event to the delegate handler and restores the previous namespace context.
+   *
+   * <p>The namespace context is restored after the delegate processes the closing element.
+   *
+   * @throws SAXException if a SAX parsing error occurs
+   */
   @Override
   public void endElement(String uri, String localName, String qName) throws SAXException {
     if (delegateHandler != null) {
       delegateHandler.endElement(uri, localName, qName);
     }
+    namespaceRegistry.endElement();
   }
 
   /**
@@ -114,6 +126,15 @@ public final class UniversalHandler extends DefaultHandler {
                 report.incompleteDocument(),
                 report.numberOfEntries(),
                 getDeclaredNamespaces()));
+  }
+
+  /**
+   * Returns all namespace declarations encountered in the document.
+   *
+   * @return an immutable list preserving declaration encounter order
+   */
+  public List<NamespaceDeclaration> getDeclaredNamespaces() {
+    return namespaceRegistry.getDeclarationsHistory();
   }
 
   /**

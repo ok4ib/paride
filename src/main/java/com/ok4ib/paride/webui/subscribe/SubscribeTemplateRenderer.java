@@ -8,6 +8,8 @@ import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.PullAttempt;
 import com.ok4ib.paride.model.http.HttpReport;
+import com.ok4ib.paride.model.parsing.NamespaceDeclaration;
+import com.ok4ib.paride.model.parsing.ParsingReport;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.HtmlUtils;
 
@@ -120,8 +122,72 @@ public class SubscribeTemplateRenderer {
     if (attempt == null) {
       return "";
     }
-    HttpReport report = attempt.httpReport();
-    if (report == null) {
+
+    return buildHttpReport(attempt.httpReport())
+        + buildParsingReport(attempt.parsingAttempt().parsingReport());
+  }
+
+  private String buildParsingReport(ParsingReport report) {
+    StringBuilder sb = new StringBuilder();
+
+    sb.append("<div class=\"parsing-report\">")
+        .append("<h3>")
+        .append(HtmlUtils.escape(messages.get("subscribe.parsing-report.title")))
+        .append("</h3>")
+        .append("<table><tbody>");
+
+    appendRow(
+        sb,
+        messages.get("subscribe.parsing-report.detected-protocol"),
+        report.detectedMethod().toString());
+
+    appendRow(
+        sb,
+        messages.get("subscribe.parsing-report.incomplete-document"),
+        Boolean.toString(report.incompleteDocument()));
+
+    appendRow(
+        sb,
+        messages.get("subscribe.parsing-report.number-of-entries"),
+        Integer.toString(report.numberOfEntries()));
+
+    sb.append("</tbody></table>");
+
+    if (!report.declaredNamespaces().isEmpty()) {
+      sb.append("<h4>")
+          .append(HtmlUtils.escape(messages.get("subscribe.parsing-report.namespaces.title")))
+          .append("</h4>")
+          .append("<table><thead><tr><th>")
+          .append(HtmlUtils.escape(messages.get("subscribe.parsing-report.namespaces.prefix")))
+          .append("</th><th>")
+          .append(HtmlUtils.escape(messages.get("subscribe.parsing-report.namespaces.uri")))
+          .append("</th></tr></thead><tbody>");
+
+      for (NamespaceDeclaration namespace : report.declaredNamespaces()) {
+        String prefix =
+            namespace.prefix().isEmpty()
+                ? messages.get("subscribe.parsing-report.namespaces.default")
+                : namespace.prefix();
+
+        String uri = namespace.uri().isEmpty() ? "\"\"" : namespace.uri();
+
+        sb.append("<tr><td>")
+            .append(HtmlUtils.escape(prefix))
+            .append("</td><td>")
+            .append(HtmlUtils.escape(uri))
+            .append("</td></tr>");
+      }
+
+      sb.append("</tbody></table>");
+    }
+
+    sb.append("</div>");
+
+    return sb.toString();
+  }
+
+  private String buildHttpReport(HttpReport httpReport) {
+    if (httpReport == null) {
       return "";
     }
     StringBuilder sb = new StringBuilder();
@@ -131,12 +197,12 @@ public class SubscribeTemplateRenderer {
         .append("<tr><th>")
         .append(HtmlUtils.escape(messages.get("subscribe.http-report.status")))
         .append("</th><td>")
-        .append(report.statusCode())
+        .append(httpReport.statusCode())
         .append("</td></tr>");
 
     appendOptionalRow(
-        sb, messages.get("subscribe.http-report.redirected-to"), report.redirectedUrl());
-    if (report.etag().filter(s -> !s.isBlank()).isPresent()) {
+        sb, messages.get("subscribe.http-report.redirected-to"), httpReport.redirectedUrl());
+    if (httpReport.etag().filter(s -> !s.isBlank()).isPresent()) {
       sb.append("<tr><th>")
           .append(HtmlUtils.escape(messages.get("subscribe.http-report.etag")))
           .append("</th><td>")
@@ -145,18 +211,27 @@ public class SubscribeTemplateRenderer {
     }
 
     appendOptionalRow(
-        sb, messages.get("subscribe.http-report.last-modified"), report.lastModified());
+        sb, messages.get("subscribe.http-report.last-modified"), httpReport.lastModified());
 
     appendOptionalRow(
-        sb, messages.get("subscribe.http-report.cache-control"), report.cacheControl());
+        sb, messages.get("subscribe.http-report.cache-control"), httpReport.cacheControl());
 
-    appendOptionalRow(sb, messages.get("subscribe.http-report.expires"), report.expires());
+    appendOptionalRow(sb, messages.get("subscribe.http-report.expires"), httpReport.expires());
 
-    appendOptionalRow(sb, messages.get("subscribe.http-report.retry-after"), report.retryAfter());
+    appendOptionalRow(
+        sb, messages.get("subscribe.http-report.retry-after"), httpReport.retryAfter());
 
     sb.append("</tbody>").append("</table>").append("</div>");
 
     return sb.toString();
+  }
+
+  private void appendRow(StringBuilder sb, String label, String value) {
+    sb.append("<tr><th>")
+        .append(HtmlUtils.escape(label))
+        .append("</th><td>")
+        .append(HtmlUtils.escape(value))
+        .append("</td></tr>");
   }
 
   private <T> void appendOptionalRow(StringBuilder sb, String label, Optional<T> value) {

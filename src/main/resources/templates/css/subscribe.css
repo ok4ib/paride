@@ -179,6 +179,93 @@ button[type="submit"]:active,
 	font-weight: 700;
 }
 
+
+/* XML parsing report */
+
+.parsing-report {
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: var(--radius-box);
+    background-color: var(--surface-soft);
+    color: var(--ink);
+}
+
+.parsing-report h3 {
+    margin: 0 0 12px;
+    color: var(--violet-deep);
+    font-size: 1.1rem;
+}
+
+.parsing-report h4 {
+    margin: 18px 0 8px;
+    color: var(--violet-deep);
+    font-size: 1rem;
+}
+
+.parsing-report table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.parsing-report th,
+.parsing-report td {
+    padding: 6px 0;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.parsing-report th {
+    width: 35%;
+    padding-right: 12px;
+    font-weight: 700;
+}
+
+.parsing-report td {
+    font-weight: 500;
+}
+
+/* Namespace declarations */
+
+.parsing-report h4 + table {
+    font-size: 0.9rem;
+}
+
+.parsing-report h4 + table th {
+    padding: 8px 10px;
+    background-color: var(--surface);
+    color: var(--violet-deep);
+}
+
+.parsing-report h4 + table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--surface);
+}
+
+.parsing-report h4 + table th:first-child {
+    width: 25%;
+}
+
+.parsing-report h4 + table td:first-child {
+    font-family: monospace;
+}
+
+@media (max-width: 540px) {
+    .parsing-report {
+        padding: 12px;
+    }
+
+    .parsing-report th {
+        width: 40%;
+    }
+
+    .parsing-report h4 + table th:first-child {
+        width: 30%;
+    }
+}
+
+
 @media (prefers-reduced-motion: reduce) {
 
 	.btn-primary:hover,

@@ -115,7 +115,8 @@ public final class UniversalHandler extends DefaultHandler {
   /**
    * Returns the parsing report produced by the delegate handler.
    *
-   * @return the {@link ParsingReport}, or {@code null} if no delegate handler has been initialized
+   * @return an {@link Optional} containing the parsing report, or an empty optional if no delegate
+   *     handler has been initialized
    */
   public Optional<ParsingReport> getParsingReport() {
     return Optional.ofNullable(delegateHandler)

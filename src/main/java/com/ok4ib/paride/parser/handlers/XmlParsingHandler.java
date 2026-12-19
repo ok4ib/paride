@@ -7,7 +7,7 @@ import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
-import com.ok4ib.paride.model.parsing.ParsingReport;
+import com.ok4ib.paride.parser.ParsingReport;
 
 /**
  * Base SAX handler for parsing XML-based web feed sources.

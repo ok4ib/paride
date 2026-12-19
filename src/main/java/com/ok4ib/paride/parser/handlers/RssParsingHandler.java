@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
-import com.ok4ib.paride.model.parsing.ParsingReport;
+import com.ok4ib.paride.parser.ParsingReport;
 import com.ok4ib.paride.parser.rss.RssChannelBuilder;
 import com.ok4ib.paride.parser.rss.RssFeed;
 import com.ok4ib.paride.parser.rss.RssFeedBuilder;

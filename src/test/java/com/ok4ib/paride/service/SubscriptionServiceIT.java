@@ -18,11 +18,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.ok4ib.paride.fetcher.HttpFetcher;
+import com.ok4ib.paride.fetcher.HttpReport;
 import com.ok4ib.paride.fingerprint.EntryFingerprintService;
 import com.ok4ib.paride.mapper.FeedMappingService;
 import com.ok4ib.paride.model.PullAttempt;
 import com.ok4ib.paride.model.WebSourceUri;
-import com.ok4ib.paride.model.http.HttpReport;
 import com.ok4ib.paride.model.entry.NewWebEntryFactory;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.model.subscription.SubscriptionOptions;

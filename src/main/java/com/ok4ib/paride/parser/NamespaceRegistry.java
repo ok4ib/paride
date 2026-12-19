@@ -1,4 +1,4 @@
-package com.ok4ib.paride.model.parsing;
+package com.ok4ib.paride.parser;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

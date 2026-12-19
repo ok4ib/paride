@@ -1,4 +1,4 @@
-package com.ok4ib.paride.model.http;
+package com.ok4ib.paride.fetcher;
 
 import java.io.IOException;
 import java.io.InputStream;

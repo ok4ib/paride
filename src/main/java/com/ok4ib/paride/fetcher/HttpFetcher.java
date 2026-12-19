@@ -21,8 +21,6 @@ import com.ok4ib.paride.fetcher.exceptions.HttpFetchException;
 import com.ok4ib.paride.fetcher.exceptions.HttpTransportException;
 import com.ok4ib.paride.io.SizeLimitedInputStream;
 import com.ok4ib.paride.model.WebSourceUri;
-import com.ok4ib.paride.model.http.HttpAttempt;
-import com.ok4ib.paride.model.http.HttpReport;
 import com.ok4ib.paride.util.ThrowableUtils;
 
 public class HttpFetcher {

@@ -1,4 +1,4 @@
-package com.ok4ib.paride.model.http;
+package com.ok4ib.paride.fetcher;
 
 import java.net.http.HttpHeaders;
 import java.time.Duration;

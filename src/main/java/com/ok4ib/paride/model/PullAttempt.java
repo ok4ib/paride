@@ -3,8 +3,8 @@ package com.ok4ib.paride.model;
 import java.time.Instant;
 import java.util.Objects;
 
-import com.ok4ib.paride.model.http.HttpReport;
-import com.ok4ib.paride.model.parsing.ParsingAttempt;
+import com.ok4ib.paride.fetcher.HttpReport;
+import com.ok4ib.paride.parser.ParsingAttempt;
 
 public record PullAttempt(HttpReport httpReport, ParsingAttempt parsingAttempt, Instant fetchedAt) {
   public PullAttempt {

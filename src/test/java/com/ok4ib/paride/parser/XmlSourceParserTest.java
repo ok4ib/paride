@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 
-import com.ok4ib.paride.model.parsing.ParsingAttempt;
 import com.ok4ib.paride.parser.rss.RssFeed;
 
 class XmlSourceParserTest {

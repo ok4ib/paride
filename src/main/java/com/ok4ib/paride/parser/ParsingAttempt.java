@@ -1,8 +1,6 @@
-package com.ok4ib.paride.model.parsing;
+package com.ok4ib.paride.parser;
 
 import java.util.Objects;
-
-import com.ok4ib.paride.parser.ParsedXml;
 
 public record ParsingAttempt(ParsedXml parsedXml, ParsingReport parsingReport) {
   public ParsingAttempt {

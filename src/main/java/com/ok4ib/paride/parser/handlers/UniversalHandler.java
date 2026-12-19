@@ -7,10 +7,10 @@ import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
-import com.ok4ib.paride.model.parsing.NamespaceDeclaration;
-import com.ok4ib.paride.model.parsing.NamespaceRegistry;
-import com.ok4ib.paride.model.parsing.ParsingReport;
+import com.ok4ib.paride.parser.NamespaceDeclaration;
+import com.ok4ib.paride.parser.NamespaceRegistry;
 import com.ok4ib.paride.parser.ParsedXml;
+import com.ok4ib.paride.parser.ParsingReport;
 import com.ok4ib.paride.parser.exceptions.UnknownSourceException;
 
 /**

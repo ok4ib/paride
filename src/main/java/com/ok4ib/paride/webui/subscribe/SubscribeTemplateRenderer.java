@@ -4,12 +4,12 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.ok4ib.paride.fetcher.HttpReport;
 import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.PullAttempt;
-import com.ok4ib.paride.model.http.HttpReport;
-import com.ok4ib.paride.model.parsing.NamespaceDeclaration;
-import com.ok4ib.paride.model.parsing.ParsingReport;
+import com.ok4ib.paride.parser.NamespaceDeclaration;
+import com.ok4ib.paride.parser.ParsingReport;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.HtmlUtils;
 

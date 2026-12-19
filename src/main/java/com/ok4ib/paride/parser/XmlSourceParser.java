@@ -13,8 +13,6 @@ import org.xml.sax.SAXParseException;
 
 import com.ok4ib.paride.io.InputStreamSizeExceededException;
 import com.ok4ib.paride.io.SizeLimitedInputStream;
-import com.ok4ib.paride.model.parsing.ParsingAttempt;
-import com.ok4ib.paride.model.parsing.ParsingReport;
 import com.ok4ib.paride.parser.exceptions.UnknownSourceException;
 import com.ok4ib.paride.parser.exceptions.WebSourceSizeExceededException;
 import com.ok4ib.paride.parser.exceptions.XmlSourceParsingException;

@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
-import com.ok4ib.paride.model.parsing.ParsingReport;
+import com.ok4ib.paride.parser.ParsingReport;
 import com.ok4ib.paride.parser.atom.AtomEntryBuilder;
 import com.ok4ib.paride.parser.atom.AtomFeed;
 import com.ok4ib.paride.parser.atom.AtomFeedBuilder;

@@ -9,6 +9,9 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.ok4ib.paride.parser.NamespaceDeclaration;
+import com.ok4ib.paride.parser.NamespaceRegistry;
+
 class NamespaceRegistryTest {
 
   @Test

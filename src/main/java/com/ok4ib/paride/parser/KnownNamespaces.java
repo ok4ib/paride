@@ -23,6 +23,9 @@ public final class KnownNamespaces {
   /** Dublin Core Metadata Terms namespace. */
   public static final String DCTERMS = "http://purl.org/dc/terms/";
 
+  /** iTunes podcast namespace. */
+  public static final String ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd";
+
   /**
    * Google Play Podcasts extension namespace.
    *

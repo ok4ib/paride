@@ -59,10 +59,16 @@ Items are grouped by development area. Their order does not necessarily represen
 
 ### XML parsing and namespace architecture
 - [ ] Introduce a modular mechanism for supporting XML namespaces and feed extensions.
-- [ ] Define a registry of supported namespaces and extensions.
-- [ ] Track which extensions are supported by Paride.
-- [ ] Monitor commonly used RSS and Atom extensions and progressively evaluate support for them.
-- [ ] Document supported extensions and their corresponding XML elements.
+- [ ] Declare supported extensions and their corresponding XML elements.
+
+Add support for the following namespaces and tags to support in RSS handler:
+- [ ] atom="http://www.w3.org/2005/Atom"
+- [ ] content="http://purl.org/rss/1.0/modules/content/"
+- [ ] dc="http://purl.org/dc/elements/1.1/"
+- [ ] dcterms="http://purl.org/dc/terms/"
+- [ ] add support only for "new-feed-url" googleplay="http://www.google.com/schemas/play-podcasts/1.0"
+- [ ] sy="http://purl.org/rss/1.0/modules/syndication/"
+- [ ] xhtml="http://www.w3.org/1999/xhtml"
 
 ### Feed extension support
 - [ ] Evaluate and progressively implement commonly used RSS extensions.

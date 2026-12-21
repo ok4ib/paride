@@ -7,7 +7,6 @@ public final class RssChannelBuilder {
 
   private String title;
   private String link;
-  private String description;
 
   private final List<RssItem> items = new ArrayList<>();
 
@@ -21,17 +20,12 @@ public final class RssChannelBuilder {
     return this;
   }
 
-  public RssChannelBuilder description(String description) {
-    this.description = description;
-    return this;
-  }
-
   public RssChannelBuilder addItem(RssItem item) {
     items.add(item);
     return this;
   }
 
   public RssChannel build() {
-    return new RssChannel(title, link, description, items);
+    return new RssChannel(title, link, items);
   }
 }

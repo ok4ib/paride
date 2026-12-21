@@ -4,6 +4,8 @@ This document tracks planned features, architectural improvements, maintenance t
 
 Items are grouped by development area. Their order does not necessarily represent implementation priority.
 
+next step:
+- [ ] review RssParsingHandler tests
 ## 1. Project Foundations
 
 ### Project management

@@ -14,7 +14,7 @@ public class RssFeedMapperTest {
   @Test
   void shouldMapChannelWebsiteUrl() {
     RssChannel channel =
-        new RssChannel("Example Feed", "https://example.com/", "Example description", List.of());
+        new RssChannel("Example Feed", "https://example.com/", List.of());
 
     RssFeed feed = new RssFeed(channel);
 

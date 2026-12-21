@@ -4,8 +4,8 @@ import java.util.Objects;
 
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.parser.ParsedXml;
-import com.ok4ib.paride.parser.atom.AtomFeed;
-import com.ok4ib.paride.parser.rss.RssFeed;
+import com.ok4ib.paride.parser.model.atom.AtomFeed;
+import com.ok4ib.paride.parser.model.rss.RssFeed;
 
 public class FeedMappingService {
 

@@ -5,8 +5,8 @@ import java.util.List;
 import com.ok4ib.paride.mapper.model.MappedEntry;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.FeedFormat;
-import com.ok4ib.paride.parser.atom.AtomFeed;
-import com.ok4ib.paride.parser.atom.AtomLink;
+import com.ok4ib.paride.parser.model.atom.AtomFeed;
+import com.ok4ib.paride.parser.model.atom.AtomLink;
 
 public class AtomFeedMapper implements FeedMapper<AtomFeed> {
 

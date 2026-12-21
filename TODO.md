@@ -70,6 +70,21 @@ Add support for the following namespaces and tags to support in RSS handler:
 - [ ] sy="http://purl.org/rss/1.0/modules/syndication/"
 - [ ] xhtml="http://www.w3.org/1999/xhtml"
 
+- [ ] Test feeds containing declared but unused namespaces.
+- [ ] Test different prefixes referring to the same namespace.
+- [ ] Test locally declared namespaces.
+- [ ] Refactor the Atom parser to use the same resolution model.
+- [ ] Test RSS feeds containing multiple namespaces.
+- [ ] Test Atom feeds.
+- [ ] Test unknown namespaces.
+- [ ] Test arbitrary namespace prefixes.
+- [ ] Test default namespaces.
+- [ ] Test local namespace declarations and redefinitions.
+- [ ] Test elements with identical local names belonging to different namespaces.
+- [ ] Test extensions with missing or malformed elements.
+- [ ] Verify that one extension cannot interfere with the processing of others.
+- [ ] Verify compatibility with partial recovery from malformed XML documents.
+
 ### Feed extension support
 - [ ] Evaluate and progressively implement commonly used RSS extensions.
 - [ ] Support scheduling-related information provided by the `sy` namespace.

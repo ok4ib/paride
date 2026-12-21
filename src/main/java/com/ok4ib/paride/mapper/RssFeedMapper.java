@@ -5,7 +5,7 @@ import java.util.List;
 import com.ok4ib.paride.mapper.model.MappedEntry;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.FeedFormat;
-import com.ok4ib.paride.parser.rss.RssFeed;
+import com.ok4ib.paride.parser.model.rss.RssFeed;
 
 public class RssFeedMapper implements FeedMapper<RssFeed> {
 

@@ -7,8 +7,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.ok4ib.paride.mapper.model.MappedFeed;
-import com.ok4ib.paride.parser.rss.RssChannel;
-import com.ok4ib.paride.parser.rss.RssFeed;
+import com.ok4ib.paride.parser.model.rss.RssChannel;
+import com.ok4ib.paride.parser.model.rss.RssFeed;
 
 public class RssFeedMapperTest {
   @Test

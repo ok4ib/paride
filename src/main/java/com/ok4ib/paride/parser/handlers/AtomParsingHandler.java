@@ -6,10 +6,10 @@ import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
 import com.ok4ib.paride.parser.ParsingReport;
-import com.ok4ib.paride.parser.atom.AtomEntryBuilder;
-import com.ok4ib.paride.parser.atom.AtomFeed;
-import com.ok4ib.paride.parser.atom.AtomFeedBuilder;
-import com.ok4ib.paride.parser.atom.AtomLink;
+import com.ok4ib.paride.parser.model.atom.AtomEntryBuilder;
+import com.ok4ib.paride.parser.model.atom.AtomFeed;
+import com.ok4ib.paride.parser.model.atom.AtomFeedBuilder;
+import com.ok4ib.paride.parser.model.atom.AtomLink;
 
 /**
  * SAX handler responsible for parsing Atom 1.0 feeds.

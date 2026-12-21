@@ -1,4 +1,4 @@
-package com.ok4ib.paride.parser.rss;
+package com.ok4ib.paride.parser.model.rss;
 
 public final class RssItemBuilder {
 

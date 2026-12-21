@@ -1,4 +1,4 @@
-package com.ok4ib.paride.parser.atom;
+package com.ok4ib.paride.parser.model.atom;
 
 import java.util.ArrayList;
 import java.util.List;

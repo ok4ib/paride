@@ -7,10 +7,14 @@ import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
 import com.ok4ib.paride.parser.ParsingReport;
+import com.ok4ib.paride.parser.XmlElementResolver;
 import com.ok4ib.paride.parser.rss.RssChannelBuilder;
 import com.ok4ib.paride.parser.rss.RssFeed;
 import com.ok4ib.paride.parser.rss.RssFeedBuilder;
 import com.ok4ib.paride.parser.rss.RssItemBuilder;
+import com.ok4ib.paride.parser.vocabulary.ContentElement;
+import com.ok4ib.paride.parser.vocabulary.RssElement;
+import com.ok4ib.paride.parser.vocabulary.XmlElement;
 
 /**
  * SAX handler that parses RSS 2.0 documents into the native RSS model.
@@ -19,23 +23,25 @@ import com.ok4ib.paride.parser.rss.RssItemBuilder;
  * publication dates. Also supports the {@code content:encoded} extension defined by the RSS Content
  * Module.
  *
- * <p>Elements are identified using their local names, namespace URIs and parent elements to
- * distinguish RSS elements from extensions that may use the same local names.
+ * <p>Elements are identified by their namespace URI and local name, independently of the namespace
+ * prefix used in the document. Their semantic roles are determined by their position within the RSS
+ * document structure.
  *
  * <p>Supports partial parsing when the XML document is incomplete, allowing successfully parsed
  * channel and item data to be retained.
  */
 public final class RssParsingHandler
-    extends XmlParsingHandler<RssParsingHandler.RssElement, RssFeed> {
-  private static final String CONTENT_NAMESPACE = "http://purl.org/rss/1.0/modules/content/";
+    extends XmlParsingHandler<RssParsingHandler.RssElementContext, RssFeed> {
 
   /**
-   * Identifies the RSS elements recognized by this handler.
+   * Identifies the semantic role of XML elements within an RSS document.
    *
-   * <p>Each constant represents a specific element in the RSS document structure. {@code OTHER}
-   * identifies elements that are not handled
+   * <p>Unlike {@link RssElement}, which identifies XML elements by their namespace URI and local
+   * name, this enum represents their meaning within the RSS document structure.
+   *
+   * <p>{@code OTHER} represents elements that are not processed by this handler.
    */
-  enum RssElement {
+  enum RssElementContext {
     RSS,
     RSS_CHANNEL,
     RSS_CHANNEL_TITLE,
@@ -53,14 +59,15 @@ public final class RssParsingHandler
   private RssChannelBuilder channelBuilder;
   private RssItemBuilder itemBuilder;
   private boolean incompleteDocument = true;
+  private final XmlElementResolver elementResolver = new XmlElementResolver();
 
   @Override
   protected void onElementStart(
       String uri,
       String localName,
       String qName,
-      RssElement element,
-      RssElement parent,
+      RssElementContext element,
+      RssElementContext parent,
       Attributes attributes) {
 
     switch (element) {
@@ -73,55 +80,95 @@ public final class RssParsingHandler
   }
 
   @Override
-  protected RssElement resolveElement(String uri, String localName, RssElement parent) {
+  protected RssElementContext resolveElement(
+      String uri, String localName, RssElementContext parent) {
 
-    return switch (localName) {
-      case "rss" -> parent == null ? RssElement.RSS : RssElement.OTHER;
+    Optional<XmlElement> resolved = elementResolver.resolve(uri, localName);
 
-      case "channel" -> parent == RssElement.RSS ? RssElement.RSS_CHANNEL : RssElement.OTHER;
+    if (resolved.isEmpty()) {
+      return RssElementContext.OTHER;
+    }
 
-      case "item" ->
-          parent == RssElement.RSS_CHANNEL ? RssElement.RSS_CHANNEL_ITEM : RssElement.OTHER;
+    XmlElement element = resolved.get();
 
-      case "title" ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElement.RSS_CHANNEL_TITLE;
-            case RSS_CHANNEL_ITEM -> RssElement.RSS_CHANNEL_ITEM_TITLE;
-            default -> RssElement.OTHER;
-          };
+    if (element instanceof RssElement rssElement) {
+      return resolveRssElement(rssElement, parent);
+    }
 
-      case "link" -> {
-        if (!uri.isEmpty()) {
-          yield RssElement.OTHER;
-        }
+    if (element instanceof ContentElement contentElement) {
+      return resolveContentElement(contentElement, parent);
+    }
 
-        yield switch (parent) {
-          case RSS_CHANNEL -> RssElement.RSS_CHANNEL_LINK;
-          case RSS_CHANNEL_ITEM -> RssElement.RSS_CHANNEL_ITEM_LINK;
-          default -> RssElement.OTHER;
-        };
-      }
+    return RssElementContext.OTHER;
+  }
 
-      case "encoded" ->
-          CONTENT_NAMESPACE.equals(uri) && parent == RssElement.RSS_CHANNEL_ITEM
-              ? RssElement.RSS_CHANNEL_ITEM_CONTENT_ENCODED
-              : RssElement.OTHER;
-      case "description" ->
-          parent == RssElement.RSS_CHANNEL_ITEM
-              ? RssElement.RSS_CHANNEL_ITEM_DESCRIPTION
-              : RssElement.OTHER;
+  private RssElementContext resolveRssElement(RssElement element, RssElementContext parent) {
 
-      case "pubDate" ->
-          parent == RssElement.RSS_CHANNEL_ITEM
-              ? RssElement.RSS_CHANNEL_ITEM_PUBDATE
-              : RssElement.OTHER;
+    return switch (element) {
+      case RSS -> parent == null ? RssElementContext.RSS : RssElementContext.OTHER;
 
-      default -> RssElement.OTHER;
+      case CHANNEL ->
+          parent == RssElementContext.RSS ? RssElementContext.RSS_CHANNEL : RssElementContext.OTHER;
+
+      case ITEM ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_ITEM
+              : RssElementContext.OTHER;
+
+      case TITLE -> resolveTitle(parent);
+
+      case LINK -> resolveLink(parent);
+
+      case PUB_DATE ->
+          parent == RssElementContext.RSS_CHANNEL_ITEM
+              ? RssElementContext.RSS_CHANNEL_ITEM_PUBDATE
+              : RssElementContext.OTHER;
+
+      case DESCRIPTION ->
+          parent == RssElementContext.RSS_CHANNEL_ITEM
+              ? RssElementContext.RSS_CHANNEL_ITEM_DESCRIPTION
+              : RssElementContext.OTHER;
+    };
+  }
+
+  private RssElementContext resolveContentElement(
+      ContentElement element, RssElementContext parent) {
+
+    return switch (element) {
+      case ENCODED ->
+          parent == RssElementContext.RSS_CHANNEL_ITEM
+              ? RssElementContext.RSS_CHANNEL_ITEM_CONTENT_ENCODED
+              : RssElementContext.OTHER;
+    };
+  }
+
+  private RssElementContext resolveTitle(RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
+
+    return switch (parent) {
+      case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_TITLE;
+      case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_TITLE;
+      default -> RssElementContext.OTHER;
+    };
+  }
+
+  private RssElementContext resolveLink(RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
+
+    return switch (parent) {
+      case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_LINK;
+      case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_LINK;
+      default -> RssElementContext.OTHER;
     };
   }
 
   @Override
-  protected void processClosingElement(RssElement element, RssElement parent, String value) {
+  protected void processClosingElement(
+      RssElementContext element, RssElementContext parent, String value) {
     switch (element) {
       case RSS_CHANNEL_TITLE -> {
         if (channelBuilder != null) {

@@ -6,6 +6,42 @@ Items are grouped by development area. Their order does not necessarily represen
 
 next step:
 - [ ] review RssParsingHandler tests
+## TODO: RssParsingHandler Tests
+
+### RSS Structure
+- [ ] `ignoresChannelOutsideRss`
+- [ ] `ignoresItemOutsideChannel`
+- [ ] `ignoresUnknownElements`
+- [ ] `ignoresNestedItems`
+- [ ] `parsesMultipleItems`
+
+### Namespace Handling
+- [ ] `parsesContentEncodedWithStandardPrefix`
+- [ ] `parsesContentEncodedWithAlternativePrefix`
+- [ ] `ignoresContentEncodedFromUnknownNamespace`
+- [ ] `ignoresContentEncodedWithoutNamespace`
+- [ ] `ignoresAtomTitleInsideRssItem`
+
+### Incomplete Documents
+- [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed`
+- [ ] `reportsCompleteDocumentWhenRssRootIsClosed`
+- [ ] `returnsEmptyWhenRssRootIsMissing`
+- [ ] `preservesParsedItemsWhenDocumentIsIncomplete`
+
+### Optional Item Fields
+- [ ] `parsesItemWithoutTitle`
+- [ ] `parsesItemWithoutLink`
+- [ ] `parsesItemWithoutDescription`
+- [ ] `parsesItemWithEmptyFields`
+- [ ] `preservesItemOrder`
+
+### Integration Tests
+- [ ] Verify namespace recognition through `XmlSourceParser`
+- [ ] Verify prefix independence through actual XML documents
+- [ ] Verify correct RSS feed construction
+- [ ] Verify malformed XML handling
+- [ ] Verify XXE protection
+- [ ] Verify XML document size limits
 ## 1. Project Foundations
 
 ### Project management

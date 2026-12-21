@@ -64,31 +64,6 @@ class RssParsingHandlerTest {
   }
 
   @Test
-  void ignoresEncodedElementFromUnknownNamespace() throws Exception {
-    RssParsingHandler handler = new RssParsingHandler();
-
-    start(handler, "rss");
-    start(handler, "channel");
-    start(handler, "item");
-
-    handler.startElement(
-        "https://example.com/unknown", "encoded", "content:encoded", new AttributesImpl());
-
-    String content = "<p>Hello world</p>";
-    handler.characters(content.toCharArray(), 0, content.length());
-
-    handler.endElement("https://example.com/unknown", "encoded", "content:encoded");
-
-    end(handler, "item");
-    end(handler, "channel");
-    end(handler, "rss");
-
-    var feed = handler.getParsedData().orElseThrow();
-
-    assertNull(feed.channel().items().get(0).contentEncoded());
-  }
-
-  @Test
   void ignoresContentEncodedElementFromUnknownNamespace() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 

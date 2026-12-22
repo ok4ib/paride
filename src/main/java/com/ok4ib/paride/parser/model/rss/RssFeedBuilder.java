@@ -1,6 +1,6 @@
 package com.ok4ib.paride.parser.model.rss;
 
-import java.util.Objects;
+import com.ok4ib.paride.parser.exceptions.MalformedFeedException;
 
 public final class RssFeedBuilder {
 
@@ -12,6 +12,10 @@ public final class RssFeedBuilder {
   }
 
   public RssFeed build() {
-    return new RssFeed(Objects.requireNonNull(channel, "channel cannot be null"));
+    if (channel == null) {
+      throw new MalformedFeedException("RSS feed must contain a channel");
+    }
+
+    return new RssFeed(channel);
   }
 }

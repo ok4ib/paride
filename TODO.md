@@ -4,16 +4,10 @@ This document tracks planned features, architectural improvements, maintenance t
 
 Items are grouped by development area. Their order does not necessarily represent implementation priority.
 
-next step:
-- [ ] review RssParsingHandler tests
-## TODO: RssParsingHandler Tests
+## Working on: RssParsingHandler Tests
 
 ### RSS Structure
-- [ ] `ignoresChannelOutsideRss`
-- [ ] `ignoresItemOutsideChannel`
 - [ ] `ignoresUnknownElements`
-- [ ] `ignoresNestedItems`
-- [ ] `parsesMultipleItems`
 
 ### Namespace Handling
 - [ ] `parsesContentEncodedWithStandardPrefix`

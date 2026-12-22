@@ -2,11 +2,15 @@ package com.ok4ib.paride.parser;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.xml.sax.helpers.AttributesImpl;
 
+import com.ok4ib.paride.parser.exceptions.MalformedFeedException;
 import com.ok4ib.paride.parser.handlers.RssParsingHandler;
 import com.ok4ib.paride.parser.model.rss.RssFeed;
+import com.ok4ib.paride.parser.model.rss.RssItem;
 
 class RssParsingHandlerTest {
 
@@ -64,6 +68,44 @@ class RssParsingHandlerTest {
   }
 
   @Test
+  void ignoresNestedItem() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    start(handler, "item");
+    element(handler, "title", "First article");
+    element(handler, "link", "https://example.com/first");
+    element(handler, "description", "First description");
+    element(handler, "pubDate", "Mon, 21 Dec 2026 10:00:00 GMT");
+
+    // nested item
+    start(handler, "item");
+    element(handler, "title", "Nested article");
+    element(handler, "link", "https://example.com/nested");
+    element(handler, "description", "Nested description");
+    element(handler, "pubDate", "Mon, 21 Dec 2026 11:00:00 GMT");
+    end(handler, "item");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    List<RssItem> items = feed.channel().items();
+    assertEquals(1, items.size());
+
+    RssItem first = items.get(0);
+    assertEquals("First article", first.title());
+    assertEquals("https://example.com/first", first.link());
+    assertEquals("First description", first.description());
+    assertEquals("Mon, 21 Dec 2026 10:00:00 GMT", first.pubDate());
+    assertThrows(IndexOutOfBoundsException.class, () -> items.get(1));
+  }
+
+  @Test
   void ignoresContentEncodedElementFromUnknownNamespace() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 
@@ -72,7 +114,7 @@ class RssParsingHandlerTest {
     start(handler, "item");
 
     handler.startElement(
-        "https://example.com/unknown", "encoded", "content:encoded", new AttributesImpl());
+        "https://unknown.com/unknown", "encoded", "content:encoded", new AttributesImpl());
 
     String content = "<p>Hello world</p>";
     handler.characters(content.toCharArray(), 0, content.length());
@@ -86,6 +128,76 @@ class RssParsingHandlerTest {
     var feed = handler.getParsedData().orElseThrow();
 
     assertNull(feed.channel().items().get(0).contentEncoded());
+  }
+
+  @Test
+  void ignoresChannelOutsideRss() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    // Channel outside RSS
+    start(handler, "channel");
+    element(handler, "title", "Invalid feed");
+    element(handler, "link", "https://invalid-feed.com");
+
+    start(handler, "item");
+    element(handler, "title", "Invalid article");
+    end(handler, "item");
+
+    end(handler, "channel");
+
+    // Valid RSS feed
+    start(handler, "rss");
+    start(handler, "channel");
+    element(handler, "title", "Valid feed");
+    element(handler, "link", "https://example.com");
+
+    start(handler, "item");
+    element(handler, "title", "Valid article");
+    element(handler, "link", "https://example.com/article");
+    end(handler, "item");
+
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("Valid feed", feed.channel().title());
+    assertEquals("https://example.com", feed.channel().link());
+    assertEquals(1, feed.channel().items().size());
+    assertEquals("Valid article", feed.channel().items().get(0).title());
+  }
+
+  @Test
+  void ignoresItemOutsideChannel() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+
+    // Item outside channel
+    start(handler, "item");
+    element(handler, "title", "Invalid article");
+    element(handler, "link", "https://example.com/invalid");
+    end(handler, "item");
+
+    // Valid channel
+    start(handler, "channel");
+    element(handler, "title", "Valid feed");
+    element(handler, "link", "https://example.com");
+
+    start(handler, "item");
+    element(handler, "title", "Valid article");
+    element(handler, "link", "https://example.com/valid");
+    end(handler, "item");
+
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("Valid feed", feed.channel().title());
+    assertEquals("https://example.com", feed.channel().link());
+    assertEquals(1, feed.channel().items().size());
+    assertEquals("Valid article", feed.channel().items().get(0).title());
   }
 
   @Test
@@ -108,6 +220,23 @@ class RssParsingHandlerTest {
   }
 
   @Test
+  void throwsMalformedFeedExceptionWhenChannelIsMissing() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+
+    start(handler, "item");
+    element(handler, "title", "Orphan article");
+    element(handler, "link", "https://example.com/orphan");
+    element(handler, "description", "Article without a channel");
+    end(handler, "item");
+
+    end(handler, "rss");
+
+    assertThrows(MalformedFeedException.class, handler::getParsedData);
+  }
+
+  @Test
   void parsesContentEncodedElement() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 
@@ -127,7 +256,7 @@ class RssParsingHandlerTest {
     end(handler, "channel");
     end(handler, "rss");
 
-    var feed = handler.getParsedData().orElseThrow();
+    RssFeed feed = handler.getParsedData().orElseThrow();
 
     assertEquals(content, feed.channel().items().get(0).contentEncoded());
   }

@@ -75,17 +75,10 @@ Add support for the following namespaces and tags to support in RSS handler:
 
 #### Unit tests for RssParsingHandler:
 
-- [ ] `parsesContentEncodedWithStandardPrefix`
-
 - [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed`
 - [ ] `reportsCompleteDocumentWhenRssRootIsClosed`
 - [ ] `returnsEmptyWhenRssRootIsMissing`
 - [ ] `preservesParsedItemsWhenDocumentIsIncomplete`
-
-- [ ] `parsesItemWithoutTitle`
-- [ ] `parsesItemWithoutLink`
-- [ ] `parsesItemWithoutDescription`
-- [ ] `parsesItemWithEmptyFields`
 
 - [ ] Test feeds containing declared but unused namespaces.
 - [ ] Test different prefixes referring to the same namespace.

@@ -324,6 +324,123 @@ class RssParsingHandlerTest {
     assertEquals(content, feed.channel().items().get(0).contentEncoded());
   }
 
+  @Test
+  void parsesContentEncodedWithStandardPrefix() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    String namespaceUri = KnownNamespaces.CONTENT;
+    String content = "<p>Hello world</p>";
+
+    handler.startElement(namespaceUri, "encoded", "content:encoded", new AttributesImpl());
+    handler.characters(content.toCharArray(), 0, content.length());
+    handler.endElement(namespaceUri, "encoded", "content:encoded");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals(content, feed.channel().items().get(0).contentEncoded());
+  }
+
+  @Test
+  void parsesItemWithoutTitle() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    element(handler, "link", "https://example.com/article");
+    element(handler, "description", "Example description");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    RssItem item = feed.channel().items().get(0);
+
+    assertNull(item.title());
+    assertEquals("https://example.com/article", item.link());
+    assertEquals("Example description", item.description());
+  }
+
+  @Test
+  void parsesItemWithoutLink() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    element(handler, "title", "Example article");
+    element(handler, "description", "Example description");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    RssItem item = feed.channel().items().get(0);
+
+    assertEquals("Example article", item.title());
+    assertNull(item.link());
+    assertEquals("Example description", item.description());
+  }
+
+  @Test
+  void parsesItemWithoutDescription() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    element(handler, "title", "Example article");
+    element(handler, "link", "https://example.com/article");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    RssItem item = feed.channel().items().get(0);
+
+    assertEquals("Example article", item.title());
+    assertEquals("https://example.com/article", item.link());
+    assertNull(item.description());
+  }
+
+  @Test
+  void parsesItemWithEmptyFields() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    element(handler, "title", "");
+    element(handler, "link", "");
+    element(handler, "description", "");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    RssItem item = feed.channel().items().get(0);
+
+    assertEquals("", item.title());
+    assertEquals("", item.link());
+    assertEquals("", item.description());
+  }
+
   private static void start(RssParsingHandler handler, String name) throws Exception {
     handler.startElement("", name, name, new AttributesImpl());
   }

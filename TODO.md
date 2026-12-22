@@ -90,8 +90,9 @@ Items are grouped by development area. Their order does not necessarily represen
 ## 4. Feed Processing and Standards Support
 
 ### XML parsing and namespace architecture
-- [ ] Introduce a modular mechanism for supporting XML namespaces and feed extensions.
 - [ ] Declare supported extensions and their corresponding XML elements.
+- [ ] Make the namespaceRegistry history aware of actually used declared namespaces
+- [ ] Document most common namespaces and show the user their meaning in the subscription analysis tab
 
 Add support for the following namespaces and tags to support in RSS handler:
 - [ ] atom="http://www.w3.org/2005/Atom"

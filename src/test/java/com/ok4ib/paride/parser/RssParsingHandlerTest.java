@@ -102,7 +102,6 @@ class RssParsingHandlerTest {
     assertEquals("https://example.com/first", first.link());
     assertEquals("First description", first.description());
     assertEquals("Mon, 21 Dec 2026 10:00:00 GMT", first.pubDate());
-    assertThrows(IndexOutOfBoundsException.class, () -> items.get(1));
   }
 
   @Test

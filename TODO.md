@@ -4,38 +4,7 @@ This document tracks planned features, architectural improvements, maintenance t
 
 Items are grouped by development area. Their order does not necessarily represent implementation priority.
 
-## Working on: RssParsingHandler Tests
 
-### RSS Structure
-- [ ] `ignoresUnknownElements`
-
-### Namespace Handling
-- [ ] `parsesContentEncodedWithStandardPrefix`
-- [ ] `parsesContentEncodedWithAlternativePrefix`
-- [ ] `ignoresContentEncodedFromUnknownNamespace`
-- [ ] `ignoresContentEncodedWithoutNamespace`
-- [ ] `ignoresAtomTitleInsideRssItem`
-
-### Incomplete Documents
-- [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed`
-- [ ] `reportsCompleteDocumentWhenRssRootIsClosed`
-- [ ] `returnsEmptyWhenRssRootIsMissing`
-- [ ] `preservesParsedItemsWhenDocumentIsIncomplete`
-
-### Optional Item Fields
-- [ ] `parsesItemWithoutTitle`
-- [ ] `parsesItemWithoutLink`
-- [ ] `parsesItemWithoutDescription`
-- [ ] `parsesItemWithEmptyFields`
-- [ ] `preservesItemOrder`
-
-### Integration Tests
-- [ ] Verify namespace recognition through `XmlSourceParser`
-- [ ] Verify prefix independence through actual XML documents
-- [ ] Verify correct RSS feed construction
-- [ ] Verify malformed XML handling
-- [ ] Verify XXE protection
-- [ ] Verify XML document size limits
 ## 1. Project Foundations
 
 ### Project management
@@ -102,6 +71,21 @@ Add support for the following namespaces and tags to support in RSS handler:
 - [ ] add support only for "new-feed-url" googleplay="http://www.google.com/schemas/play-podcasts/1.0"
 - [ ] sy="http://purl.org/rss/1.0/modules/syndication/"
 - [ ] xhtml="http://www.w3.org/1999/xhtml"
+
+
+#### Unit tests for RssParsingHandler:
+
+- [ ] `parsesContentEncodedWithStandardPrefix`
+
+- [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed`
+- [ ] `reportsCompleteDocumentWhenRssRootIsClosed`
+- [ ] `returnsEmptyWhenRssRootIsMissing`
+- [ ] `preservesParsedItemsWhenDocumentIsIncomplete`
+
+- [ ] `parsesItemWithoutTitle`
+- [ ] `parsesItemWithoutLink`
+- [ ] `parsesItemWithoutDescription`
+- [ ] `parsesItemWithEmptyFields`
 
 - [ ] Test feeds containing declared but unused namespaces.
 - [ ] Test different prefixes referring to the same namespace.

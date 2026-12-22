@@ -68,6 +68,70 @@ class RssParsingHandlerTest {
   }
 
   @Test
+  void ignoresUnknownElements() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    element(handler, "title", "Example feed");
+    element(handler, "unknown", "Unknown channel element");
+
+    start(handler, "item");
+
+    element(handler, "title", "Example article");
+    element(handler, "unknown", "Unknown item element");
+    element(handler, "link", "https://example.com/article");
+    element(handler, "description", "Example description");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("Example feed", feed.channel().title());
+    assertEquals(1, feed.channel().items().size());
+
+    RssItem item = feed.channel().items().get(0);
+
+    assertEquals("Example article", item.title());
+    assertEquals("https://example.com/article", item.link());
+    assertEquals("Example description", item.description());
+  }
+
+  @Test
+  void ignoresAtomTitleInsideRssItem() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    element(handler, "title", "Example feed");
+
+    start(handler, "item");
+
+    handler.startElement(KnownNamespaces.ATOM, "title", "atom:title", new AttributesImpl());
+
+    String atomTitle = "Atom title";
+    handler.characters(atomTitle.toCharArray(), 0, atomTitle.length());
+
+    handler.endElement(KnownNamespaces.ATOM, "title", "atom:title");
+
+    element(handler, "title", "RSS title");
+    element(handler, "link", "https://example.com/article");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals(1, feed.channel().items().size());
+    assertEquals("RSS title", feed.channel().items().get(0).title());
+  }
+
+  @Test
   void ignoresNestedItem() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 
@@ -236,7 +300,7 @@ class RssParsingHandlerTest {
   }
 
   @Test
-  void parsesContentEncodedElement() throws Exception {
+  void parsesContentEncodedWithAlternativePrefix() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 
     start(handler, "rss");

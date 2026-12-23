@@ -17,7 +17,7 @@
 			<directory>target</directory>
 			<outputDirectory></outputDirectory>
 			<includes>
-				<include>${project.artifactId}-${project.version}-fat.jar</include>
+				<include>${project.artifactId}-${project.version}${jar.variant.suffix}-fat.jar</include>
 			</includes>
 		</fileSet>
 	</fileSets>

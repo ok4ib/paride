@@ -13,7 +13,6 @@ public enum DublinCoreTermsElement implements XmlElement {
   ABSTRACT("abstract"),
   CREATED("created"),
   ISSUED("issued"),
-  MODIFIED("modified"),
   VALID("valid");
 
   private final String localName;

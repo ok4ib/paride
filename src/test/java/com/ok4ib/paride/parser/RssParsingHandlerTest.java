@@ -9,6 +9,7 @@ import org.xml.sax.helpers.AttributesImpl;
 
 import com.ok4ib.paride.parser.exceptions.MalformedFeedException;
 import com.ok4ib.paride.parser.handlers.RssParsingHandler;
+import com.ok4ib.paride.parser.model.rss.RssChannel;
 import com.ok4ib.paride.parser.model.rss.RssFeed;
 import com.ok4ib.paride.parser.model.rss.RssItem;
 
@@ -182,7 +183,7 @@ class RssParsingHandlerTest {
     String content = "<p>Hello world</p>";
     handler.characters(content.toCharArray(), 0, content.length());
 
-    handler.endElement("https://example.com/unknown", "encoded", "content:encoded");
+    handler.endElement("https://unknown.com/unknown", "encoded", "content:encoded");
 
     end(handler, "item");
     end(handler, "channel");
@@ -439,6 +440,105 @@ class RssParsingHandlerTest {
     assertEquals("", item.title());
     assertEquals("", item.link());
     assertEquals("", item.description());
+  }
+
+  @Test
+  void preservesTextFromNestedElements() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    start(handler, "description");
+
+    String firstPart = "Hello ";
+    handler.characters(firstPart.toCharArray(), 0, firstPart.length());
+
+    start(handler, "b");
+
+    String nestedPart = "beautiful";
+    handler.characters(nestedPart.toCharArray(), 0, nestedPart.length());
+
+    end(handler, "b");
+
+    String lastPart = " world";
+    handler.characters(lastPart.toCharArray(), 0, lastPart.length());
+
+    end(handler, "description");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("Hello beautiful world", feed.channel().items().get(0).description());
+  }
+
+  @Test
+  void parsesTextSplitAcrossMultipleCharacterCallbacks() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    start(handler, "title");
+
+    String firstPart = "First ";
+    String secondPart = "article";
+
+    handler.characters(firstPart.toCharArray(), 0, firstPart.length());
+    handler.characters(secondPart.toCharArray(), 0, secondPart.length());
+
+    end(handler, "title");
+
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("First article", feed.channel().items().get(0).title());
+  }
+
+  @Test
+  void parsesFeedWithoutItems() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    element(handler, "title", "Test feed");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    RssChannel channel = feed.channel();
+    assertEquals("Test feed", channel.title());
+    assertTrue(channel.items().isEmpty());
+  }
+
+  @Test
+  void handlesEmptyItem() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+    end(handler, "item");
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+    List<RssItem> items = feed.channel().items();
+    assertEquals(1, items.size());
+
+    RssItem firstItem = items.getFirst();
+
+    assertNull(firstItem.title());
+    assertNull(firstItem.link());
+    assertNull(firstItem.description());
   }
 
   private static void start(RssParsingHandler handler, String name) throws Exception {

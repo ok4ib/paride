@@ -75,8 +75,36 @@ Add support for the following namespaces and tags to support in RSS handler:
 
 #### Unit tests for RssParsingHandler:
 
-- [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed`
-- [ ] `reportsCompleteDocumentWhenRssRootIsClosed`
+- [ ] `ignoresNamespacedRssElements()`
+  - Verify that RSS elements using an unsupported namespace are not interpreted as standard RSS elements.
+
+- [ ] `ignoresElementsWithSameLocalNameFromDifferentNamespaces()`
+  - Verify that elements sharing the same local name but belonging to different namespaces are distinguished correctly.
+
+- [ ] `handlesRepeatedTitleElements()`
+  - Verify the expected behaviour when an `item` contains multiple `title` elements.
+
+- [ ] `handlesRepeatedLinkElements()`
+  - Verify the expected behaviour when an `item` contains multiple `link` elements.
+
+- [ ] `handlesRepeatedDescriptionElements()`
+  - Verify the expected behaviour when an `item` contains multiple `description` elements.
+
+- [ ] `trimsSurroundingWhitespace()`
+  - Verify that leading and trailing whitespace is removed from parsed text values.
+
+- [ ] `preservesWhitespaceInsideContent()`
+  - Verify that whitespace within the content is preserved.
+
+- [ ] `reportsCorrectEntryCount()`
+  - Verify that the parsing report contains the correct number of parsed entries.
+
+- [ ] `reportsIncompleteDocumentWhenRssRootIsNotClosed()`
+  - Verify that the parsing report marks the document as incomplete when the RSS root element is not properly closed.
+
+- [ ] `reportsCompleteDocumentWhenRssRootIsClosed()`
+  - Verify that the parsing report marks the document as complete after the RSS root element is properly closed.
+
 - [ ] `returnsEmptyWhenRssRootIsMissing`
 - [ ] `preservesParsedItemsWhenDocumentIsIncomplete`
 

@@ -10,8 +10,7 @@ import com.ok4ib.paride.parser.KnownNamespaces;
  */
 public enum DublinCoreElement implements XmlElement {
   DESCRIPTION("description"),
-  DATE("date"),
-  IDENTIFIER("identifier");
+  DATE("date");
 
   private final String localName;
 

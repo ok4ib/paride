@@ -46,6 +46,9 @@ public final class RssParsingHandler
     RSS_CHANNEL,
     RSS_CHANNEL_TITLE,
     RSS_CHANNEL_LINK,
+    RSS_CHANNEL_TTL,
+    RSS_CHANNEL_SKIP_HOURS,
+    RSS_CHANNEL_SKIP_DAYS,
     RSS_CHANNEL_ITEM,
     RSS_CHANNEL_ITEM_TITLE,
     RSS_CHANNEL_ITEM_LINK,
@@ -127,6 +130,20 @@ public final class RssParsingHandler
       case DESCRIPTION ->
           parent == RssElementContext.RSS_CHANNEL_ITEM
               ? RssElementContext.RSS_CHANNEL_ITEM_DESCRIPTION
+              : RssElementContext.OTHER;
+      case TTL ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_TTL
+              : RssElementContext.OTHER;
+
+      case SKIP_HOURS ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_SKIP_HOURS
+              : RssElementContext.OTHER;
+
+      case SKIP_DAYS ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_SKIP_DAYS
               : RssElementContext.OTHER;
     };
   }

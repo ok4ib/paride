@@ -8,6 +8,10 @@ package com.ok4ib.paride.parser.vocabulary;
  * the parser.
  *
  * <p>RSS 2.0 elements do not belong to an XML namespace, so the namespace URI is an empty string.
+ *
+ * <p>Feed {@code guid} elements are intentionally not supported because real-world feeds frequently
+ * reuse, omit, or misconfigure them (including {@code isPermaLink}), making them unreliable as a
+ * primary deduplication key compared to Paride's own entry fingerprinting.
  */
 public enum RssElement implements XmlElement {
   RSS("rss"),
@@ -16,7 +20,10 @@ public enum RssElement implements XmlElement {
   TITLE("title"),
   LINK("link"),
   PUB_DATE("pubDate"),
-  DESCRIPTION("description");
+  DESCRIPTION("description"),
+  TTL("ttl"),
+  SKIP_HOURS("skipHours"),
+  SKIP_DAYS("skipDays");
 
   private final String localName;
 

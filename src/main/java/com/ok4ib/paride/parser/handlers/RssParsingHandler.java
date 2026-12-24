@@ -191,7 +191,9 @@ public final class RssParsingHandler
 
   private RssElementContext resolveContentElement(
       ContentElement element, RssElementContext parent) {
-
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
     return switch (element) {
       case ENCODED ->
           parent == RssElementContext.RSS_CHANNEL_ITEM
@@ -277,6 +279,9 @@ public final class RssParsingHandler
   }
 
   private RssElementContext resolveItunesElement(ITunesElement element, RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
 
     return switch (element) {
       case TITLE ->

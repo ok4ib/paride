@@ -13,6 +13,10 @@ import com.ok4ib.paride.parser.model.rss.RssFeed;
 import com.ok4ib.paride.parser.model.rss.RssFeedBuilder;
 import com.ok4ib.paride.parser.model.rss.RssItemBuilder;
 import com.ok4ib.paride.parser.vocabulary.ContentElement;
+import com.ok4ib.paride.parser.vocabulary.DublinCoreElement;
+import com.ok4ib.paride.parser.vocabulary.DublinCoreTermsElement;
+import com.ok4ib.paride.parser.vocabulary.GooglePlayElement;
+import com.ok4ib.paride.parser.vocabulary.ITunesElement;
 import com.ok4ib.paride.parser.vocabulary.RssElement;
 import com.ok4ib.paride.parser.vocabulary.XmlElement;
 
@@ -49,12 +53,33 @@ public final class RssParsingHandler
     RSS_CHANNEL_TTL,
     RSS_CHANNEL_SKIP_HOURS,
     RSS_CHANNEL_SKIP_DAYS,
+    RSS_CHANNEL_DC_DESCRIPTION,
+    RSS_CHANNEL_DC_DATE,
+    RSS_CHANNEL_DCTERMS_ABSTRACT,
+    RSS_CHANNEL_DCTERMS_CREATED,
+    RSS_CHANNEL_DCTERMS_ISSUED,
+    RSS_CHANNEL_DCTERMS_VALID,
+    RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION,
+    RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL,
+    RSS_CHANNEL_ITUNES_TITLE,
+    RSS_CHANNEL_ITUNES_SUMMARY,
+    RSS_CHANNEL_ITUNES_NEW_FEED_URL,
     RSS_CHANNEL_ITEM,
     RSS_CHANNEL_ITEM_TITLE,
     RSS_CHANNEL_ITEM_LINK,
     RSS_CHANNEL_ITEM_PUBDATE,
     RSS_CHANNEL_ITEM_DESCRIPTION,
     RSS_CHANNEL_ITEM_CONTENT_ENCODED,
+    RSS_CHANNEL_ITEM_DC_DESCRIPTION,
+    RSS_CHANNEL_ITEM_DC_DATE,
+    RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT,
+    RSS_CHANNEL_ITEM_DCTERMS_CREATED,
+    RSS_CHANNEL_ITEM_DCTERMS_ISSUED,
+    RSS_CHANNEL_ITEM_DCTERMS_VALID,
+    RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION,
+    RSS_CHANNEL_ITEM_ITUNES_TITLE,
+    RSS_CHANNEL_ITEM_ITUNES_SUMMARY,
+    RSS_CHANNEL_ITEM_ITUNES_DURATION,
     OTHER
   }
 
@@ -100,6 +125,22 @@ public final class RssParsingHandler
 
     if (element instanceof ContentElement contentElement) {
       return resolveContentElement(contentElement, parent);
+    }
+
+    if (element instanceof DublinCoreElement dcElement) {
+      return resolveDublinCoreElement(dcElement, parent);
+    }
+
+    if (element instanceof DublinCoreTermsElement dctermsElement) {
+      return resolveDublinCoreTermsElement(dctermsElement, parent);
+    }
+
+    if (element instanceof GooglePlayElement gpElement) {
+      return resolveGooglePlayElement(gpElement, parent);
+    }
+
+    if (element instanceof ITunesElement itunesElement) {
+      return resolveItunesElement(itunesElement, parent);
     }
 
     return RssElementContext.OTHER;
@@ -155,6 +196,111 @@ public final class RssParsingHandler
       case ENCODED ->
           parent == RssElementContext.RSS_CHANNEL_ITEM
               ? RssElementContext.RSS_CHANNEL_ITEM_CONTENT_ENCODED
+              : RssElementContext.OTHER;
+    };
+  }
+
+  private RssElementContext resolveDublinCoreElement(
+      DublinCoreElement element, RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
+
+    return switch (element) {
+      case DESCRIPTION ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DC_DESCRIPTION;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DC_DESCRIPTION;
+            default -> RssElementContext.OTHER;
+          };
+      case DATE ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DC_DATE;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DC_DATE;
+            default -> RssElementContext.OTHER;
+          };
+    };
+  }
+
+  private RssElementContext resolveDublinCoreTermsElement(
+      DublinCoreTermsElement element, RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
+
+    return switch (element) {
+      case ABSTRACT ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_ABSTRACT;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT;
+            default -> RssElementContext.OTHER;
+          };
+      case CREATED ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_CREATED;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_CREATED;
+            default -> RssElementContext.OTHER;
+          };
+      case ISSUED ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_ISSUED;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ISSUED;
+            default -> RssElementContext.OTHER;
+          };
+      case VALID ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_VALID;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_VALID;
+            default -> RssElementContext.OTHER;
+          };
+    };
+  }
+
+  private RssElementContext resolveGooglePlayElement(
+      GooglePlayElement element, RssElementContext parent) {
+    if (parent == null) {
+      return RssElementContext.OTHER;
+    }
+
+    return switch (element) {
+      case DESCRIPTION ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION;
+            default -> RssElementContext.OTHER;
+          };
+      case NEW_FEED_URL ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL
+              : RssElementContext.OTHER;
+    };
+  }
+
+  private RssElementContext resolveItunesElement(ITunesElement element, RssElementContext parent) {
+
+    return switch (element) {
+      case TITLE ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_ITUNES_TITLE;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_ITUNES_TITLE;
+            default -> RssElementContext.OTHER;
+          };
+
+      case SUMMARY ->
+          switch (parent) {
+            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_ITUNES_SUMMARY;
+            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_ITUNES_SUMMARY;
+            default -> RssElementContext.OTHER;
+          };
+
+      case DURATION ->
+          parent == RssElementContext.RSS_CHANNEL_ITEM
+              ? RssElementContext.RSS_CHANNEL_ITEM_ITUNES_DURATION
+              : RssElementContext.OTHER;
+
+      case NEW_FEED_URL ->
+          parent == RssElementContext.RSS_CHANNEL
+              ? RssElementContext.RSS_CHANNEL_ITUNES_NEW_FEED_URL
               : RssElementContext.OTHER;
     };
   }

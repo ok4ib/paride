@@ -1,20 +1,18 @@
 package com.ok4ib.paride.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.parser.model.rss.RssChannel;
+import com.ok4ib.paride.parser.model.rss.RssChannelBuilder;
 import com.ok4ib.paride.parser.model.rss.RssFeed;
 
 public class RssFeedMapperTest {
   @Test
   void shouldMapChannelWebsiteUrl() {
     RssChannel channel =
-        new RssChannel("Example Feed", "https://example.com/", List.of());
+        new RssChannelBuilder().title("Example Feed").link("https://example.com/").build();
 
     RssFeed feed = new RssFeed(channel);
 

@@ -348,6 +348,76 @@ public final class RssParsingHandler
           channelBuilder.link(value);
         }
       }
+      case RSS_CHANNEL_TTL -> {
+        if (channelBuilder != null) {
+          channelBuilder.ttl(value);
+        }
+      }
+      case RSS_CHANNEL_SKIP_HOURS -> {
+        if (channelBuilder != null) {
+          channelBuilder.skipHours(value);
+        }
+      }
+      case RSS_CHANNEL_SKIP_DAYS -> {
+        if (channelBuilder != null) {
+          channelBuilder.skipDays(value);
+        }
+      }
+      case RSS_CHANNEL_DC_DESCRIPTION -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreDescription(value);
+        }
+      }
+      case RSS_CHANNEL_DC_DATE -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreDate(value);
+        }
+      }
+      case RSS_CHANNEL_DCTERMS_ABSTRACT -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreTermsAbstract(value);
+        }
+      }
+      case RSS_CHANNEL_DCTERMS_CREATED -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreTermsCreated(value);
+        }
+      }
+      case RSS_CHANNEL_DCTERMS_ISSUED -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreTermsIssued(value);
+        }
+      }
+      case RSS_CHANNEL_DCTERMS_VALID -> {
+        if (channelBuilder != null) {
+          channelBuilder.dublinCoreTermsValid(value);
+        }
+      }
+      case RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION -> {
+        if (channelBuilder != null) {
+          channelBuilder.googlePlayDescription(value);
+        }
+      }
+      case RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL -> {
+        if (channelBuilder != null) {
+          channelBuilder.googlePlayNewFeedUrl(value);
+        }
+      }
+      case RSS_CHANNEL_ITUNES_TITLE -> {
+        if (channelBuilder != null) {
+          channelBuilder.iTunesTitle(value);
+        }
+      }
+      case RSS_CHANNEL_ITUNES_SUMMARY -> {
+        if (channelBuilder != null) {
+          channelBuilder.iTunesSummary(value);
+        }
+      }
+      case RSS_CHANNEL_ITUNES_NEW_FEED_URL -> {
+        if (channelBuilder != null) {
+          channelBuilder.iTunesNewFeedUrl(value);
+        }
+      }
 
       case RSS_CHANNEL_ITEM -> {
         if (channelBuilder != null && itemBuilder != null) {
@@ -376,10 +446,59 @@ public final class RssParsingHandler
           itemBuilder.description(value);
         }
       }
-
       case RSS_CHANNEL_ITEM_CONTENT_ENCODED -> {
         if (itemBuilder != null) {
           itemBuilder.contentEncoded(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DC_DESCRIPTION -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreDescription(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DC_DATE -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreDate(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreTermsAbstract(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DCTERMS_CREATED -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreTermsCreated(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DCTERMS_ISSUED -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreTermsIssued(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_DCTERMS_VALID -> {
+        if (itemBuilder != null) {
+          itemBuilder.dublinCoreTermsValid(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION -> {
+        if (itemBuilder != null) {
+          itemBuilder.googlePlayDescription(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_ITUNES_TITLE -> {
+        if (itemBuilder != null) {
+          itemBuilder.iTunesTitle(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_ITUNES_SUMMARY -> {
+        if (itemBuilder != null) {
+          itemBuilder.iTunesSummary(value);
+        }
+      }
+      case RSS_CHANNEL_ITEM_ITUNES_DURATION -> {
+        if (itemBuilder != null) {
+          itemBuilder.iTunesDuration(value);
         }
       }
 

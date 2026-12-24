@@ -164,173 +164,114 @@ public final class RssParsingHandler
       case LINK -> resolveLink(parent);
 
       case PUB_DATE ->
-          parent == RssElementContext.RSS_CHANNEL_ITEM
-              ? RssElementContext.RSS_CHANNEL_ITEM_PUBDATE
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_PUBDATE);
 
       case DESCRIPTION ->
-          parent == RssElementContext.RSS_CHANNEL_ITEM
-              ? RssElementContext.RSS_CHANNEL_ITEM_DESCRIPTION
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_DESCRIPTION);
+
       case TTL ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_TTL
-              : RssElementContext.OTHER;
+          resolveByParent(parent, RssElementContext.RSS_CHANNEL_TTL, RssElementContext.OTHER);
 
       case SKIP_HOURS ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_SKIP_HOURS
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.RSS_CHANNEL_SKIP_HOURS, RssElementContext.OTHER);
 
       case SKIP_DAYS ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_SKIP_DAYS
-              : RssElementContext.OTHER;
+          resolveByParent(parent, RssElementContext.RSS_CHANNEL_SKIP_DAYS, RssElementContext.OTHER);
     };
   }
 
   private RssElementContext resolveContentElement(
       ContentElement element, RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
     return switch (element) {
       case ENCODED ->
-          parent == RssElementContext.RSS_CHANNEL_ITEM
-              ? RssElementContext.RSS_CHANNEL_ITEM_CONTENT_ENCODED
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_CONTENT_ENCODED);
     };
   }
 
   private RssElementContext resolveDublinCoreElement(
       DublinCoreElement element, RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
-
     return switch (element) {
       case DESCRIPTION ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DC_DESCRIPTION;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DC_DESCRIPTION;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DC_DESCRIPTION,
+              RssElementContext.RSS_CHANNEL_ITEM_DC_DESCRIPTION);
       case DATE ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DC_DATE;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DC_DATE;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DC_DATE,
+              RssElementContext.RSS_CHANNEL_ITEM_DC_DATE);
     };
   }
 
   private RssElementContext resolveDublinCoreTermsElement(
       DublinCoreTermsElement element, RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
 
     return switch (element) {
       case ABSTRACT ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_ABSTRACT;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DCTERMS_ABSTRACT,
+              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT);
       case CREATED ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_CREATED;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_CREATED;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DCTERMS_CREATED,
+              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_CREATED);
       case ISSUED ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_ISSUED;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ISSUED;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DCTERMS_ISSUED,
+              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ISSUED);
       case VALID ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_DCTERMS_VALID;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_VALID;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_DCTERMS_VALID,
+              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_VALID);
     };
   }
 
   private RssElementContext resolveGooglePlayElement(
       GooglePlayElement element, RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
-
     return switch (element) {
       case DESCRIPTION ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION,
+              RssElementContext.RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION);
       case NEW_FEED_URL ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL,
+              RssElementContext.OTHER);
     };
   }
 
   private RssElementContext resolveItunesElement(ITunesElement element, RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
 
     return switch (element) {
       case TITLE ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_ITUNES_TITLE;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_ITUNES_TITLE;
-            default -> RssElementContext.OTHER;
-          };
-
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_ITUNES_TITLE,
+              RssElementContext.RSS_CHANNEL_ITEM_ITUNES_TITLE);
       case SUMMARY ->
-          switch (parent) {
-            case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_ITUNES_SUMMARY;
-            case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_ITUNES_SUMMARY;
-            default -> RssElementContext.OTHER;
-          };
+          resolveByParent(
+              parent,
+              RssElementContext.RSS_CHANNEL_ITUNES_SUMMARY,
+              RssElementContext.RSS_CHANNEL_ITEM_ITUNES_SUMMARY);
 
       case DURATION ->
-          parent == RssElementContext.RSS_CHANNEL_ITEM
-              ? RssElementContext.RSS_CHANNEL_ITEM_ITUNES_DURATION
-              : RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_ITUNES_DURATION);
 
       case NEW_FEED_URL ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_ITUNES_NEW_FEED_URL
-              : RssElementContext.OTHER;
-    };
-  }
-
-  private RssElementContext resolveTitle(RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
-
-    return switch (parent) {
-      case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_TITLE;
-      case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_TITLE;
-      default -> RssElementContext.OTHER;
-    };
-  }
-
-  private RssElementContext resolveLink(RssElementContext parent) {
-    if (parent == null) {
-      return RssElementContext.OTHER;
-    }
-
-    return switch (parent) {
-      case RSS_CHANNEL -> RssElementContext.RSS_CHANNEL_LINK;
-      case RSS_CHANNEL_ITEM -> RssElementContext.RSS_CHANNEL_ITEM_LINK;
-      default -> RssElementContext.OTHER;
+          resolveByParent(
+              parent, RssElementContext.RSS_CHANNEL_ITUNES_NEW_FEED_URL, RssElementContext.OTHER);
     };
   }
 
@@ -338,179 +279,76 @@ public final class RssParsingHandler
   protected void processClosingElement(
       RssElementContext element, RssElementContext parent, String value) {
     switch (element) {
-      case RSS_CHANNEL_TITLE -> {
-        if (channelBuilder != null) {
-          channelBuilder.title(value);
-        }
-      }
-      case RSS_CHANNEL_LINK -> {
-        if (channelBuilder != null) {
-          channelBuilder.link(value);
-        }
-      }
-      case RSS_CHANNEL_TTL -> {
-        if (channelBuilder != null) {
-          channelBuilder.ttl(value);
-        }
-      }
-      case RSS_CHANNEL_SKIP_HOURS -> {
-        if (channelBuilder != null) {
-          channelBuilder.skipHours(value);
-        }
-      }
-      case RSS_CHANNEL_SKIP_DAYS -> {
-        if (channelBuilder != null) {
-          channelBuilder.skipDays(value);
-        }
-      }
-      case RSS_CHANNEL_DC_DESCRIPTION -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreDescription(value);
-        }
-      }
-      case RSS_CHANNEL_DC_DATE -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreDate(value);
-        }
-      }
-      case RSS_CHANNEL_DCTERMS_ABSTRACT -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreTermsAbstract(value);
-        }
-      }
-      case RSS_CHANNEL_DCTERMS_CREATED -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreTermsCreated(value);
-        }
-      }
-      case RSS_CHANNEL_DCTERMS_ISSUED -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreTermsIssued(value);
-        }
-      }
-      case RSS_CHANNEL_DCTERMS_VALID -> {
-        if (channelBuilder != null) {
-          channelBuilder.dublinCoreTermsValid(value);
-        }
-      }
-      case RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION -> {
-        if (channelBuilder != null) {
-          channelBuilder.googlePlayDescription(value);
-        }
-      }
-      case RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL -> {
-        if (channelBuilder != null) {
-          channelBuilder.googlePlayNewFeedUrl(value);
-        }
-      }
-      case RSS_CHANNEL_ITUNES_TITLE -> {
-        if (channelBuilder != null) {
-          channelBuilder.iTunesTitle(value);
-        }
-      }
-      case RSS_CHANNEL_ITUNES_SUMMARY -> {
-        if (channelBuilder != null) {
-          channelBuilder.iTunesSummary(value);
-        }
-      }
-      case RSS_CHANNEL_ITUNES_NEW_FEED_URL -> {
-        if (channelBuilder != null) {
-          channelBuilder.iTunesNewFeedUrl(value);
-        }
-      }
-
       case RSS_CHANNEL_ITEM -> {
         if (channelBuilder != null && itemBuilder != null) {
           channelBuilder.addItem(itemBuilder.build());
         }
         itemBuilder = null;
       }
-
-      case RSS_CHANNEL_ITEM_TITLE -> {
-        if (itemBuilder != null) {
-          itemBuilder.title(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_PUBDATE -> {
-        if (itemBuilder != null) {
-          itemBuilder.pubDate(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_LINK -> {
-        if (itemBuilder != null) {
-          itemBuilder.link(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DESCRIPTION -> {
-        if (itemBuilder != null) {
-          itemBuilder.description(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_CONTENT_ENCODED -> {
-        if (itemBuilder != null) {
-          itemBuilder.contentEncoded(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DC_DESCRIPTION -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreDescription(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DC_DATE -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreDate(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreTermsAbstract(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DCTERMS_CREATED -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreTermsCreated(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DCTERMS_ISSUED -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreTermsIssued(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_DCTERMS_VALID -> {
-        if (itemBuilder != null) {
-          itemBuilder.dublinCoreTermsValid(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION -> {
-        if (itemBuilder != null) {
-          itemBuilder.googlePlayDescription(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_ITUNES_TITLE -> {
-        if (itemBuilder != null) {
-          itemBuilder.iTunesTitle(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_ITUNES_SUMMARY -> {
-        if (itemBuilder != null) {
-          itemBuilder.iTunesSummary(value);
-        }
-      }
-      case RSS_CHANNEL_ITEM_ITUNES_DURATION -> {
-        if (itemBuilder != null) {
-          itemBuilder.iTunesDuration(value);
-        }
-      }
-
       case RSS_CHANNEL -> {
         if (feedBuilder != null && channelBuilder != null) {
           feedBuilder.channel(channelBuilder.build());
         }
         channelBuilder = null;
       }
-      case RSS -> {
-        this.incompleteDocument = false;
+      case RSS -> this.incompleteDocument = false;
+      default -> {
+        if (applyToChannel(element, value)) {
+          return;
+        }
+        applyToItem(element, value);
       }
+    }
+  }
+
+  private boolean applyToChannel(RssElementContext element, String value) {
+    if (channelBuilder == null) {
+      return false;
+    }
+    switch (element) {
+      case RSS_CHANNEL_TITLE -> channelBuilder.title(value);
+      case RSS_CHANNEL_LINK -> channelBuilder.link(value);
+      case RSS_CHANNEL_TTL -> channelBuilder.ttl(value);
+      case RSS_CHANNEL_SKIP_HOURS -> channelBuilder.skipHours(value);
+      case RSS_CHANNEL_SKIP_DAYS -> channelBuilder.skipDays(value);
+      case RSS_CHANNEL_DC_DESCRIPTION -> channelBuilder.dublinCoreDescription(value);
+      case RSS_CHANNEL_DC_DATE -> channelBuilder.dublinCoreDate(value);
+      case RSS_CHANNEL_DCTERMS_ABSTRACT -> channelBuilder.dublinCoreTermsAbstract(value);
+      case RSS_CHANNEL_DCTERMS_CREATED -> channelBuilder.dublinCoreTermsCreated(value);
+      case RSS_CHANNEL_DCTERMS_ISSUED -> channelBuilder.dublinCoreTermsIssued(value);
+      case RSS_CHANNEL_DCTERMS_VALID -> channelBuilder.dublinCoreTermsValid(value);
+      case RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION -> channelBuilder.googlePlayDescription(value);
+      case RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL -> channelBuilder.googlePlayNewFeedUrl(value);
+      case RSS_CHANNEL_ITUNES_TITLE -> channelBuilder.iTunesTitle(value);
+      case RSS_CHANNEL_ITUNES_SUMMARY -> channelBuilder.iTunesSummary(value);
+      case RSS_CHANNEL_ITUNES_NEW_FEED_URL -> channelBuilder.iTunesNewFeedUrl(value);
+      default -> {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private void applyToItem(RssElementContext element, String value) {
+    if (itemBuilder == null) {
+      return;
+    }
+    switch (element) {
+      case RSS_CHANNEL_ITEM_TITLE -> itemBuilder.title(value);
+      case RSS_CHANNEL_ITEM_PUBDATE -> itemBuilder.pubDate(value);
+      case RSS_CHANNEL_ITEM_LINK -> itemBuilder.link(value);
+      case RSS_CHANNEL_ITEM_DESCRIPTION -> itemBuilder.description(value);
+      case RSS_CHANNEL_ITEM_CONTENT_ENCODED -> itemBuilder.contentEncoded(value);
+      case RSS_CHANNEL_ITEM_DC_DESCRIPTION -> itemBuilder.dublinCoreDescription(value);
+      case RSS_CHANNEL_ITEM_DC_DATE -> itemBuilder.dublinCoreDate(value);
+      case RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT -> itemBuilder.dublinCoreTermsAbstract(value);
+      case RSS_CHANNEL_ITEM_DCTERMS_CREATED -> itemBuilder.dublinCoreTermsCreated(value);
+      case RSS_CHANNEL_ITEM_DCTERMS_ISSUED -> itemBuilder.dublinCoreTermsIssued(value);
+      case RSS_CHANNEL_ITEM_DCTERMS_VALID -> itemBuilder.dublinCoreTermsValid(value);
+      case RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION -> itemBuilder.googlePlayDescription(value);
+      case RSS_CHANNEL_ITEM_ITUNES_TITLE -> itemBuilder.iTunesTitle(value);
+      case RSS_CHANNEL_ITEM_ITUNES_SUMMARY -> itemBuilder.iTunesSummary(value);
+      case RSS_CHANNEL_ITEM_ITUNES_DURATION -> itemBuilder.iTunesDuration(value);
       default -> {}
     }
   }
@@ -533,5 +371,25 @@ public final class RssParsingHandler
     int entryCount = getParsedData().map(feed -> feed.channel().items().size()).orElse(0);
 
     return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
+  }
+
+  private RssElementContext resolveTitle(RssElementContext parent) {
+    return resolveByParent(
+        parent, RssElementContext.RSS_CHANNEL_TITLE, RssElementContext.RSS_CHANNEL_ITEM_TITLE);
+  }
+
+  private RssElementContext resolveLink(RssElementContext parent) {
+    return resolveByParent(
+        parent, RssElementContext.RSS_CHANNEL_LINK, RssElementContext.RSS_CHANNEL_ITEM_LINK);
+  }
+
+  private RssElementContext resolveByParent(
+      RssElementContext parent, RssElementContext channelContext, RssElementContext itemContext) {
+
+    return switch (parent) {
+      case RSS_CHANNEL -> channelContext;
+      case RSS_CHANNEL_ITEM -> itemContext;
+      case null, default -> RssElementContext.OTHER;
+    };
   }
 }

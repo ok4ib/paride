@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
-
 import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
@@ -23,33 +22,47 @@ import com.ok4ib.paride.parser.vocabulary.RssElement;
 import com.ok4ib.paride.parser.vocabulary.XmlElement;
 
 /**
- * SAX handler that parses RSS 2.0 documents into the native RSS model.
+ * SAX handler that parses RSS 2.0 documents into the native {@link RssFeed} model.
  *
- * <p>Recognizes RSS channel and item elements, including their titles, links, descriptions and
- * publication dates. Also supports the {@code content:encoded} extension defined by the RSS Content
- * Module.
+ * <p>Recognizes core RSS {@code channel} and {@code item} elements as well as supported extension
+ * vocabularies ({@code content}, Dublin Core, Dublin Core Terms, Google Play, and iTunes). Elements
+ * are resolved by namespace URI and local name independently of XML prefixes, and their semantic
+ * roles are determined by {@link Scope} and nesting context.
  *
- * <p>Elements are identified by their namespace URI and local name, independently of the namespace
- * prefix used in the document. Their semantic roles are determined by their position within the RSS
- * document structure.
+ * <p>Supports partial parsing when a document is truncated or incomplete, retaining channel and
+ * item data collected before termination.
  *
- * <p>Supports partial parsing when the XML document is incomplete, allowing successfully parsed
- * channel and item data to be retained.
+ * <p><strong>Lifecycle and thread safety:</strong> this handler holds mutable per-document state
+ * ({@link RssFeedBuilder}, {@link RssChannelBuilder}, {@link RssItemBuilder}, and cached {@link
+ * RssFeed}) and is <em>not</em> thread-safe. Create a new instance for each parsing run.
  */
 public final class RssParsingHandler
-    extends XmlParsingHandler<RssParsingHandler.ElementContext, RssFeed> {
+    extends XmlParsingHandler<RssParsingHandler.ScopedElement, RssFeed> {
 
+  /** Structural and semantic scope of an element within an RSS document. */
   private enum Scope {
+    /** Document root ({@code <rss>}). */
     ROOT,
+    /** Feed channel container or direct child in channel scope. */
     CHANNEL,
+    /** Feed item container or direct child in item scope. */
     ITEM,
+    /** Unrecognized, out-of-place, or unsupported element. */
     OTHER
   }
 
-  public record ElementContext(Scope scope, XmlElement element) {
-    public static final ElementContext OTHER = new ElementContext(Scope.OTHER, null);
+  /**
+   * Pairs an element's structural {@link Scope} with its resolved {@link XmlElement} identity.
+   *
+   * @param scope the enclosing scope of the element
+   * @param element the resolved vocabulary element, or {@code null} for {@link #OTHER}
+   */
+  public record ScopedElement(Scope scope, XmlElement element) {
+    /** Sentinel context for elements ignored or outside valid RSS scopes. */
+    public static final ScopedElement OTHER = new ScopedElement(Scope.OTHER, null);
   }
 
+  /** Maps supported vocabulary elements in channel scope to {@link RssChannelBuilder} setters. */
   private static final Map<XmlElement, BiConsumer<RssChannelBuilder, String>> CHANNEL_APPLIERS =
       Map.ofEntries(
           Map.entry(RssElement.TITLE, RssChannelBuilder::title),
@@ -69,6 +82,7 @@ public final class RssParsingHandler
           Map.entry(ITunesElement.SUMMARY, RssChannelBuilder::iTunesSummary),
           Map.entry(ITunesElement.NEW_FEED_URL, RssChannelBuilder::iTunesNewFeedUrl));
 
+  /** Maps supported vocabulary elements in item scope to {@link RssItemBuilder} setters. */
   private static final Map<XmlElement, BiConsumer<RssItemBuilder, String>> ITEM_APPLIERS =
       Map.ofEntries(
           Map.entry(RssElement.TITLE, RssItemBuilder::title),
@@ -94,13 +108,23 @@ public final class RssParsingHandler
   private boolean incompleteDocument = true;
   private final XmlElementResolver elementResolver = new XmlElementResolver();
 
+  /**
+   * Initializes the corresponding builder when a structural RSS element opens.
+   *
+   * @param uri the Namespace URI, or the empty string if none
+   * @param localName the local name without prefix
+   * @param qName the raw qualified XML name
+   * @param element the resolved context for the opening element
+   * @param parent the enclosing element context, or {@code null} at document root
+   * @param attributes attributes attached to the opening element
+   */
   @Override
   protected void onElementStart(
       String uri,
       String localName,
       String qName,
-      ElementContext element,
-      ElementContext parent,
+      ScopedElement element,
+      ScopedElement parent,
       Attributes attributes) {
     if (element == null) {
       return;
@@ -121,40 +145,48 @@ public final class RssParsingHandler
     }
   }
 
+  /**
+   * Resolves an incoming XML element into an {@link ScopedElement} valid for {@code parent}.
+   *
+   * @param uri the Namespace URI, or the empty string if none
+   * @param localName the local name without prefix
+   * @param parent the enclosing element context, or {@code null} at document root
+   * @return the resolved {@link ScopedElement}, or {@link ScopedElement#OTHER} if unsupported or
+   *     out of scope
+   */
   @Override
-  protected ElementContext resolveElement(String uri, String localName, ElementContext parent) {
+  protected ScopedElement resolveElement(String uri, String localName, ScopedElement parent) {
     XmlElement element = elementResolver.resolve(uri, localName).orElse(null);
     if (element == null) {
-      return ElementContext.OTHER;
+      return ScopedElement.OTHER;
     }
 
     if (element == RssElement.RSS) {
-      return parent == null ? new ElementContext(Scope.ROOT, element) : ElementContext.OTHER;
+      return parent == null ? new ScopedElement(Scope.ROOT, element) : ScopedElement.OTHER;
     }
     if (element == RssElement.CHANNEL) {
       return parent != null && parent.scope() == Scope.ROOT
-          ? new ElementContext(Scope.CHANNEL, element)
-          : ElementContext.OTHER;
+          ? new ScopedElement(Scope.CHANNEL, element)
+          : ScopedElement.OTHER;
     }
     if (element == RssElement.ITEM) {
       return parent != null && parent.scope() == Scope.CHANNEL
-          ? new ElementContext(Scope.ITEM, element)
-          : ElementContext.OTHER;
+          ? new ScopedElement(Scope.ITEM, element)
+          : ScopedElement.OTHER;
     }
 
     Scope parentScope = parent == null ? Scope.OTHER : parent.scope();
     if (parentScope == Scope.CHANNEL && CHANNEL_APPLIERS.containsKey(element)) {
-      return new ElementContext(Scope.CHANNEL, element);
+      return new ScopedElement(Scope.CHANNEL, element);
     }
     if (parentScope == Scope.ITEM && ITEM_APPLIERS.containsKey(element)) {
-      return new ElementContext(Scope.ITEM, element);
+      return new ScopedElement(Scope.ITEM, element);
     }
-    return ElementContext.OTHER;
+    return ScopedElement.OTHER;
   }
 
   @Override
-  protected void processClosingElement(
-      ElementContext element, ElementContext parent, String value) {
+  protected void processClosingElement(ScopedElement element, ScopedElement parent, String value) {
     if (element == null) {
       return;
     }
@@ -183,6 +215,16 @@ public final class RssParsingHandler
     applyValue(element.scope(), element.element(), value);
   }
 
+  /**
+   * Invokes the applier registered for {@code element} on {@code builder} if all inputs are
+   * non-null.
+   *
+   * @param appliers lookup table mapping vocabulary elements to builder setters
+   * @param builder target builder instance
+   * @param element vocabulary element whose setter should be invoked
+   * @param value text value to apply
+   * @param <B> builder type
+   */
   private <B> void applyIfPresent(
       Map<XmlElement, BiConsumer<B, String>> appliers,
       B builder,
@@ -198,6 +240,13 @@ public final class RssParsingHandler
     }
   }
 
+  /**
+   * Dispatches {@code value} to the channel or item applier map according to {@code scope}.
+   *
+   * @param scope active element scope
+   * @param element vocabulary element being closed
+   * @param value accumulated text content
+   */
   private void applyValue(Scope scope, XmlElement element, String value) {
     switch (scope) {
       case CHANNEL -> applyIfPresent(CHANNEL_APPLIERS, channelBuilder, element, value);
@@ -206,6 +255,12 @@ public final class RssParsingHandler
     }
   }
 
+  /**
+   * Returns the parsed {@link RssFeed}, caching the built instance across repeated calls.
+   *
+   * @return an {@link Optional} containing the parsed feed, or empty if no {@code <rss>} root was
+   *     encountered
+   */
   @Override
   public Optional<RssFeed> getParsedData() {
     if (parsedFeed != null) {
@@ -223,6 +278,11 @@ public final class RssParsingHandler
     return Optional.of(parsedFeed);
   }
 
+  /**
+   * Builds a {@link ParsingReport} summarizing completion status and parsed item count.
+   *
+   * @return the parsing report for this RSS run
+   */
   @Override
   public ParsingReport getReport() {
     int entryCount =

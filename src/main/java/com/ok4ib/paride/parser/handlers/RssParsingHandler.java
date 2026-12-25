@@ -1,7 +1,9 @@
 package com.ok4ib.paride.parser.handlers;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 import org.xml.sax.Attributes;
 
@@ -35,57 +37,60 @@ import com.ok4ib.paride.parser.vocabulary.XmlElement;
  * channel and item data to be retained.
  */
 public final class RssParsingHandler
-    extends XmlParsingHandler<RssParsingHandler.RssElementContext, RssFeed> {
+    extends XmlParsingHandler<RssParsingHandler.ElementContext, RssFeed> {
 
-  /**
-   * Identifies the semantic role of XML elements within an RSS document.
-   *
-   * <p>Unlike {@link RssElement}, which identifies XML elements by their namespace URI and local
-   * name, this enum represents their meaning within the RSS document structure.
-   *
-   * <p>{@code OTHER} represents elements that are not processed by this handler.
-   */
-  enum RssElementContext {
-    RSS,
-    RSS_CHANNEL,
-    RSS_CHANNEL_TITLE,
-    RSS_CHANNEL_LINK,
-    RSS_CHANNEL_TTL,
-    RSS_CHANNEL_SKIP_HOURS,
-    RSS_CHANNEL_SKIP_DAYS,
-    RSS_CHANNEL_DC_DESCRIPTION,
-    RSS_CHANNEL_DC_DATE,
-    RSS_CHANNEL_DCTERMS_ABSTRACT,
-    RSS_CHANNEL_DCTERMS_CREATED,
-    RSS_CHANNEL_DCTERMS_ISSUED,
-    RSS_CHANNEL_DCTERMS_VALID,
-    RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION,
-    RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL,
-    RSS_CHANNEL_ITUNES_TITLE,
-    RSS_CHANNEL_ITUNES_SUMMARY,
-    RSS_CHANNEL_ITUNES_NEW_FEED_URL,
-    RSS_CHANNEL_ITEM,
-    RSS_CHANNEL_ITEM_TITLE,
-    RSS_CHANNEL_ITEM_LINK,
-    RSS_CHANNEL_ITEM_PUBDATE,
-    RSS_CHANNEL_ITEM_DESCRIPTION,
-    RSS_CHANNEL_ITEM_CONTENT_ENCODED,
-    RSS_CHANNEL_ITEM_DC_DESCRIPTION,
-    RSS_CHANNEL_ITEM_DC_DATE,
-    RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT,
-    RSS_CHANNEL_ITEM_DCTERMS_CREATED,
-    RSS_CHANNEL_ITEM_DCTERMS_ISSUED,
-    RSS_CHANNEL_ITEM_DCTERMS_VALID,
-    RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION,
-    RSS_CHANNEL_ITEM_ITUNES_TITLE,
-    RSS_CHANNEL_ITEM_ITUNES_SUMMARY,
-    RSS_CHANNEL_ITEM_ITUNES_DURATION,
+  private enum Scope {
+    ROOT,
+    CHANNEL,
+    ITEM,
     OTHER
   }
+
+  public record ElementContext(Scope scope, XmlElement element) {
+    public static final ElementContext OTHER = new ElementContext(Scope.OTHER, null);
+  }
+
+  private static final Map<XmlElement, BiConsumer<RssChannelBuilder, String>> CHANNEL_APPLIERS =
+      Map.ofEntries(
+          Map.entry(RssElement.TITLE, RssChannelBuilder::title),
+          Map.entry(RssElement.LINK, RssChannelBuilder::link),
+          Map.entry(RssElement.TTL, RssChannelBuilder::ttl),
+          Map.entry(RssElement.SKIP_HOURS, RssChannelBuilder::skipHours),
+          Map.entry(RssElement.SKIP_DAYS, RssChannelBuilder::skipDays),
+          Map.entry(DublinCoreElement.DESCRIPTION, RssChannelBuilder::dublinCoreDescription),
+          Map.entry(DublinCoreElement.DATE, RssChannelBuilder::dublinCoreDate),
+          Map.entry(DublinCoreTermsElement.ABSTRACT, RssChannelBuilder::dublinCoreTermsAbstract),
+          Map.entry(DublinCoreTermsElement.CREATED, RssChannelBuilder::dublinCoreTermsCreated),
+          Map.entry(DublinCoreTermsElement.ISSUED, RssChannelBuilder::dublinCoreTermsIssued),
+          Map.entry(DublinCoreTermsElement.VALID, RssChannelBuilder::dublinCoreTermsValid),
+          Map.entry(GooglePlayElement.DESCRIPTION, RssChannelBuilder::googlePlayDescription),
+          Map.entry(GooglePlayElement.NEW_FEED_URL, RssChannelBuilder::googlePlayNewFeedUrl),
+          Map.entry(ITunesElement.TITLE, RssChannelBuilder::iTunesTitle),
+          Map.entry(ITunesElement.SUMMARY, RssChannelBuilder::iTunesSummary),
+          Map.entry(ITunesElement.NEW_FEED_URL, RssChannelBuilder::iTunesNewFeedUrl));
+
+  private static final Map<XmlElement, BiConsumer<RssItemBuilder, String>> ITEM_APPLIERS =
+      Map.ofEntries(
+          Map.entry(RssElement.TITLE, RssItemBuilder::title),
+          Map.entry(RssElement.PUB_DATE, RssItemBuilder::pubDate),
+          Map.entry(RssElement.LINK, RssItemBuilder::link),
+          Map.entry(RssElement.DESCRIPTION, RssItemBuilder::description),
+          Map.entry(ContentElement.ENCODED, RssItemBuilder::contentEncoded),
+          Map.entry(DublinCoreElement.DESCRIPTION, RssItemBuilder::dublinCoreDescription),
+          Map.entry(DublinCoreElement.DATE, RssItemBuilder::dublinCoreDate),
+          Map.entry(DublinCoreTermsElement.ABSTRACT, RssItemBuilder::dublinCoreTermsAbstract),
+          Map.entry(DublinCoreTermsElement.CREATED, RssItemBuilder::dublinCoreTermsCreated),
+          Map.entry(DublinCoreTermsElement.ISSUED, RssItemBuilder::dublinCoreTermsIssued),
+          Map.entry(DublinCoreTermsElement.VALID, RssItemBuilder::dublinCoreTermsValid),
+          Map.entry(GooglePlayElement.DESCRIPTION, RssItemBuilder::googlePlayDescription),
+          Map.entry(ITunesElement.TITLE, RssItemBuilder::iTunesTitle),
+          Map.entry(ITunesElement.SUMMARY, RssItemBuilder::iTunesSummary),
+          Map.entry(ITunesElement.DURATION, RssItemBuilder::iTunesDuration));
 
   private RssFeedBuilder feedBuilder;
   private RssChannelBuilder channelBuilder;
   private RssItemBuilder itemBuilder;
+  private RssFeed parsedFeed;
   private boolean incompleteDocument = true;
   private final XmlElementResolver elementResolver = new XmlElementResolver();
 
@@ -94,267 +99,118 @@ public final class RssParsingHandler
       String uri,
       String localName,
       String qName,
-      RssElementContext element,
-      RssElementContext parent,
+      ElementContext element,
+      ElementContext parent,
       Attributes attributes) {
-
-    switch (element) {
-      case RSS -> this.feedBuilder = new RssFeedBuilder();
-      case RSS_CHANNEL -> this.channelBuilder = new RssChannelBuilder();
-      case RSS_CHANNEL_ITEM -> this.itemBuilder = new RssItemBuilder();
-
+    if (element == null) {
+      return;
+    }
+    switch (element.scope()) {
+      case ROOT -> this.feedBuilder = new RssFeedBuilder();
+      case CHANNEL -> {
+        if (element.element() == RssElement.CHANNEL) {
+          this.channelBuilder = new RssChannelBuilder();
+        }
+      }
+      case ITEM -> {
+        if (element.element() == RssElement.ITEM) {
+          this.itemBuilder = new RssItemBuilder();
+        }
+      }
       default -> {}
     }
   }
 
   @Override
-  protected RssElementContext resolveElement(
-      String uri, String localName, RssElementContext parent) {
-
-    Optional<XmlElement> resolved = elementResolver.resolve(uri, localName);
-
-    if (resolved.isEmpty()) {
-      return RssElementContext.OTHER;
+  protected ElementContext resolveElement(String uri, String localName, ElementContext parent) {
+    XmlElement element = elementResolver.resolve(uri, localName).orElse(null);
+    if (element == null) {
+      return ElementContext.OTHER;
     }
 
-    XmlElement element = resolved.get();
-
-    if (element instanceof RssElement rssElement) {
-      return resolveRssElement(rssElement, parent);
+    if (element == RssElement.RSS) {
+      return parent == null ? new ElementContext(Scope.ROOT, element) : ElementContext.OTHER;
+    }
+    if (element == RssElement.CHANNEL) {
+      return parent != null && parent.scope() == Scope.ROOT
+          ? new ElementContext(Scope.CHANNEL, element)
+          : ElementContext.OTHER;
+    }
+    if (element == RssElement.ITEM) {
+      return parent != null && parent.scope() == Scope.CHANNEL
+          ? new ElementContext(Scope.ITEM, element)
+          : ElementContext.OTHER;
     }
 
-    if (element instanceof ContentElement contentElement) {
-      return resolveContentElement(contentElement, parent);
+    Scope parentScope = parent == null ? Scope.OTHER : parent.scope();
+    if (parentScope == Scope.CHANNEL && CHANNEL_APPLIERS.containsKey(element)) {
+      return new ElementContext(Scope.CHANNEL, element);
     }
-
-    if (element instanceof DublinCoreElement dcElement) {
-      return resolveDublinCoreElement(dcElement, parent);
+    if (parentScope == Scope.ITEM && ITEM_APPLIERS.containsKey(element)) {
+      return new ElementContext(Scope.ITEM, element);
     }
-
-    if (element instanceof DublinCoreTermsElement dctermsElement) {
-      return resolveDublinCoreTermsElement(dctermsElement, parent);
-    }
-
-    if (element instanceof GooglePlayElement gpElement) {
-      return resolveGooglePlayElement(gpElement, parent);
-    }
-
-    if (element instanceof ITunesElement itunesElement) {
-      return resolveItunesElement(itunesElement, parent);
-    }
-
-    return RssElementContext.OTHER;
-  }
-
-  private RssElementContext resolveRssElement(RssElement element, RssElementContext parent) {
-
-    return switch (element) {
-      case RSS -> parent == null ? RssElementContext.RSS : RssElementContext.OTHER;
-
-      case CHANNEL ->
-          parent == RssElementContext.RSS ? RssElementContext.RSS_CHANNEL : RssElementContext.OTHER;
-
-      case ITEM ->
-          parent == RssElementContext.RSS_CHANNEL
-              ? RssElementContext.RSS_CHANNEL_ITEM
-              : RssElementContext.OTHER;
-
-      case TITLE -> resolveTitle(parent);
-
-      case LINK -> resolveLink(parent);
-
-      case PUB_DATE ->
-          resolveByParent(
-              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_PUBDATE);
-
-      case DESCRIPTION ->
-          resolveByParent(
-              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_DESCRIPTION);
-
-      case TTL ->
-          resolveByParent(parent, RssElementContext.RSS_CHANNEL_TTL, RssElementContext.OTHER);
-
-      case SKIP_HOURS ->
-          resolveByParent(
-              parent, RssElementContext.RSS_CHANNEL_SKIP_HOURS, RssElementContext.OTHER);
-
-      case SKIP_DAYS ->
-          resolveByParent(parent, RssElementContext.RSS_CHANNEL_SKIP_DAYS, RssElementContext.OTHER);
-    };
-  }
-
-  private RssElementContext resolveContentElement(
-      ContentElement element, RssElementContext parent) {
-    return switch (element) {
-      case ENCODED ->
-          resolveByParent(
-              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_CONTENT_ENCODED);
-    };
-  }
-
-  private RssElementContext resolveDublinCoreElement(
-      DublinCoreElement element, RssElementContext parent) {
-    return switch (element) {
-      case DESCRIPTION ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DC_DESCRIPTION,
-              RssElementContext.RSS_CHANNEL_ITEM_DC_DESCRIPTION);
-      case DATE ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DC_DATE,
-              RssElementContext.RSS_CHANNEL_ITEM_DC_DATE);
-    };
-  }
-
-  private RssElementContext resolveDublinCoreTermsElement(
-      DublinCoreTermsElement element, RssElementContext parent) {
-
-    return switch (element) {
-      case ABSTRACT ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DCTERMS_ABSTRACT,
-              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT);
-      case CREATED ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DCTERMS_CREATED,
-              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_CREATED);
-      case ISSUED ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DCTERMS_ISSUED,
-              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_ISSUED);
-      case VALID ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_DCTERMS_VALID,
-              RssElementContext.RSS_CHANNEL_ITEM_DCTERMS_VALID);
-    };
-  }
-
-  private RssElementContext resolveGooglePlayElement(
-      GooglePlayElement element, RssElementContext parent) {
-    return switch (element) {
-      case DESCRIPTION ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION,
-              RssElementContext.RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION);
-      case NEW_FEED_URL ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL,
-              RssElementContext.OTHER);
-    };
-  }
-
-  private RssElementContext resolveItunesElement(ITunesElement element, RssElementContext parent) {
-
-    return switch (element) {
-      case TITLE ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_ITUNES_TITLE,
-              RssElementContext.RSS_CHANNEL_ITEM_ITUNES_TITLE);
-      case SUMMARY ->
-          resolveByParent(
-              parent,
-              RssElementContext.RSS_CHANNEL_ITUNES_SUMMARY,
-              RssElementContext.RSS_CHANNEL_ITEM_ITUNES_SUMMARY);
-
-      case DURATION ->
-          resolveByParent(
-              parent, RssElementContext.OTHER, RssElementContext.RSS_CHANNEL_ITEM_ITUNES_DURATION);
-
-      case NEW_FEED_URL ->
-          resolveByParent(
-              parent, RssElementContext.RSS_CHANNEL_ITUNES_NEW_FEED_URL, RssElementContext.OTHER);
-    };
+    return ElementContext.OTHER;
   }
 
   @Override
   protected void processClosingElement(
-      RssElementContext element, RssElementContext parent, String value) {
-    switch (element) {
-      case RSS_CHANNEL_ITEM -> {
-        if (channelBuilder != null && itemBuilder != null) {
-          channelBuilder.addItem(itemBuilder.build());
-        }
-        itemBuilder = null;
-      }
-      case RSS_CHANNEL -> {
-        if (feedBuilder != null && channelBuilder != null) {
-          feedBuilder.channel(channelBuilder.build());
-        }
-        channelBuilder = null;
-      }
-      case RSS -> this.incompleteDocument = false;
-      default -> {
-        if (applyToChannel(element, value)) {
-          return;
-        }
-        applyToItem(element, value);
-      }
-    }
-  }
-
-  private boolean applyToChannel(RssElementContext element, String value) {
-    if (channelBuilder == null) {
-      return false;
-    }
-    switch (element) {
-      case RSS_CHANNEL_TITLE -> channelBuilder.title(value);
-      case RSS_CHANNEL_LINK -> channelBuilder.link(value);
-      case RSS_CHANNEL_TTL -> channelBuilder.ttl(value);
-      case RSS_CHANNEL_SKIP_HOURS -> channelBuilder.skipHours(value);
-      case RSS_CHANNEL_SKIP_DAYS -> channelBuilder.skipDays(value);
-      case RSS_CHANNEL_DC_DESCRIPTION -> channelBuilder.dublinCoreDescription(value);
-      case RSS_CHANNEL_DC_DATE -> channelBuilder.dublinCoreDate(value);
-      case RSS_CHANNEL_DCTERMS_ABSTRACT -> channelBuilder.dublinCoreTermsAbstract(value);
-      case RSS_CHANNEL_DCTERMS_CREATED -> channelBuilder.dublinCoreTermsCreated(value);
-      case RSS_CHANNEL_DCTERMS_ISSUED -> channelBuilder.dublinCoreTermsIssued(value);
-      case RSS_CHANNEL_DCTERMS_VALID -> channelBuilder.dublinCoreTermsValid(value);
-      case RSS_CHANNEL_GOOGLE_PLAY_DESCRIPTION -> channelBuilder.googlePlayDescription(value);
-      case RSS_CHANNEL_GOOGLE_PLAY_NEW_FEED_URL -> channelBuilder.googlePlayNewFeedUrl(value);
-      case RSS_CHANNEL_ITUNES_TITLE -> channelBuilder.iTunesTitle(value);
-      case RSS_CHANNEL_ITUNES_SUMMARY -> channelBuilder.iTunesSummary(value);
-      case RSS_CHANNEL_ITUNES_NEW_FEED_URL -> channelBuilder.iTunesNewFeedUrl(value);
-      default -> {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private void applyToItem(RssElementContext element, String value) {
-    if (itemBuilder == null) {
+      ElementContext element, ElementContext parent, String value) {
+    if (element == null) {
       return;
     }
-    switch (element) {
-      case RSS_CHANNEL_ITEM_TITLE -> itemBuilder.title(value);
-      case RSS_CHANNEL_ITEM_PUBDATE -> itemBuilder.pubDate(value);
-      case RSS_CHANNEL_ITEM_LINK -> itemBuilder.link(value);
-      case RSS_CHANNEL_ITEM_DESCRIPTION -> itemBuilder.description(value);
-      case RSS_CHANNEL_ITEM_CONTENT_ENCODED -> itemBuilder.contentEncoded(value);
-      case RSS_CHANNEL_ITEM_DC_DESCRIPTION -> itemBuilder.dublinCoreDescription(value);
-      case RSS_CHANNEL_ITEM_DC_DATE -> itemBuilder.dublinCoreDate(value);
-      case RSS_CHANNEL_ITEM_DCTERMS_ABSTRACT -> itemBuilder.dublinCoreTermsAbstract(value);
-      case RSS_CHANNEL_ITEM_DCTERMS_CREATED -> itemBuilder.dublinCoreTermsCreated(value);
-      case RSS_CHANNEL_ITEM_DCTERMS_ISSUED -> itemBuilder.dublinCoreTermsIssued(value);
-      case RSS_CHANNEL_ITEM_DCTERMS_VALID -> itemBuilder.dublinCoreTermsValid(value);
-      case RSS_CHANNEL_ITEM_GOOGLE_PLAY_DESCRIPTION -> itemBuilder.googlePlayDescription(value);
-      case RSS_CHANNEL_ITEM_ITUNES_TITLE -> itemBuilder.iTunesTitle(value);
-      case RSS_CHANNEL_ITEM_ITUNES_SUMMARY -> itemBuilder.iTunesSummary(value);
-      case RSS_CHANNEL_ITEM_ITUNES_DURATION -> itemBuilder.iTunesDuration(value);
+
+    if (element.element() == RssElement.ITEM && element.scope() == Scope.ITEM) {
+      if (channelBuilder != null && itemBuilder != null) {
+        channelBuilder.addItem(itemBuilder.build());
+      }
+      itemBuilder = null;
+      return;
+    }
+
+    if (element.element() == RssElement.CHANNEL && element.scope() == Scope.CHANNEL) {
+      if (feedBuilder != null && channelBuilder != null) {
+        feedBuilder.channel(channelBuilder.build());
+      }
+      channelBuilder = null;
+      return;
+    }
+
+    if (element.scope() == Scope.ROOT) {
+      this.incompleteDocument = false;
+      return;
+    }
+
+    applyValue(element.scope(), element.element(), value);
+  }
+
+  private <B> void applyIfPresent(
+      Map<XmlElement, BiConsumer<B, String>> appliers,
+      B builder,
+      XmlElement element,
+      String value) {
+    if (builder == null || element == null) {
+      return;
+    }
+
+    BiConsumer<B, String> applier = appliers.get(element);
+    if (applier != null) {
+      applier.accept(builder, value);
+    }
+  }
+
+  private void applyValue(Scope scope, XmlElement element, String value) {
+    switch (scope) {
+      case CHANNEL -> applyIfPresent(CHANNEL_APPLIERS, channelBuilder, element, value);
+      case ITEM -> applyIfPresent(ITEM_APPLIERS, itemBuilder, element, value);
       default -> {}
     }
   }
 
   @Override
   public Optional<RssFeed> getParsedData() {
+    if (parsedFeed != null) {
+      return Optional.of(parsedFeed);
+    }
     if (feedBuilder == null) {
       return Optional.empty();
     }
@@ -363,33 +219,17 @@ public final class RssParsingHandler
       feedBuilder.channel(channelBuilder.build());
     }
 
-    return Optional.of(feedBuilder.build());
+    parsedFeed = feedBuilder.build();
+    return Optional.of(parsedFeed);
   }
 
   @Override
   public ParsingReport getReport() {
-    int entryCount = getParsedData().map(feed -> feed.channel().items().size()).orElse(0);
+    int entryCount =
+        getParsedData()
+            .map(feed -> feed.channel() != null ? feed.channel().items().size() : 0)
+            .orElse(0);
 
     return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
-  }
-
-  private RssElementContext resolveTitle(RssElementContext parent) {
-    return resolveByParent(
-        parent, RssElementContext.RSS_CHANNEL_TITLE, RssElementContext.RSS_CHANNEL_ITEM_TITLE);
-  }
-
-  private RssElementContext resolveLink(RssElementContext parent) {
-    return resolveByParent(
-        parent, RssElementContext.RSS_CHANNEL_LINK, RssElementContext.RSS_CHANNEL_ITEM_LINK);
-  }
-
-  private RssElementContext resolveByParent(
-      RssElementContext parent, RssElementContext channelContext, RssElementContext itemContext) {
-
-    return switch (parent) {
-      case RSS_CHANNEL -> channelContext;
-      case RSS_CHANNEL_ITEM -> itemContext;
-      case null, default -> RssElementContext.OTHER;
-    };
   }
 }

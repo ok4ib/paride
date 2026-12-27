@@ -14,11 +14,12 @@ import com.ok4ib.paride.parser.vocabulary.RssElement;
 import com.ok4ib.paride.parser.vocabulary.XmlElement;
 
 /**
- * Provides mappings between RSS XML elements and the corresponding builder methods.
+ * Defines the RSS XML elements supported by the parser and how their values are applied to the
+ * corresponding builders.
  *
- * <p>Separate mappings are maintained for channel and item elements.
+ * <p>Separate support mappings are maintained for channel and item elements.
  */
-final class RssElementAppliers {
+final class RssElementSupport {
 
   /** Maps supported vocabulary elements in channel scope to {@link RssChannelBuilder} setters. */
   static final Map<XmlElement, BiConsumer<RssChannelBuilder, String>> CHANNEL_APPLIERS =
@@ -58,4 +59,45 @@ final class RssElementAppliers {
           Map.entry(ITunesElement.TITLE, RssItemBuilder::iTunesTitle),
           Map.entry(ITunesElement.SUMMARY, RssItemBuilder::iTunesSummary),
           Map.entry(ITunesElement.DURATION, RssItemBuilder::iTunesDuration));
+
+  static void applyChannelIfPresent(RssChannelBuilder builder, XmlElement element, String value) {
+    applyIfPresent(CHANNEL_APPLIERS, builder, element, value);
+  }
+
+  static void applyItemIfPresent(RssItemBuilder builder, XmlElement element, String value) {
+    applyIfPresent(ITEM_APPLIERS, builder, element, value);
+  }
+
+  static boolean supportsChannelElement(XmlElement element) {
+    return CHANNEL_APPLIERS.containsKey(element);
+  }
+
+  static boolean supportsItemElement(XmlElement element) {
+    return ITEM_APPLIERS.containsKey(element);
+  }
+
+  /**
+   * Applies the registered applier to the builder if both the builder and applier are available.
+   *
+   * @param appliers mapping of XML elements to builder appliers
+   * @param builder target builder
+   * @param element XML vocabulary element
+   * @param value text value associated with the element
+   */
+  private static <B> void applyIfPresent(
+      Map<XmlElement, BiConsumer<B, String>> appliers,
+      B builder,
+      XmlElement element,
+      String value) {
+
+    if (builder == null || element == null) {
+      return;
+    }
+
+    BiConsumer<B, String> applier = appliers.get(element);
+
+    if (applier != null) {
+      applier.accept(builder, value);
+    }
+  }
 }

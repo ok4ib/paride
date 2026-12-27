@@ -1,9 +1,7 @@
 package com.ok4ib.paride.parser.handlers;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import org.xml.sax.Attributes;
 
 import com.ok4ib.paride.model.ParsingMethod;
@@ -138,12 +136,12 @@ public final class RssParsingHandler
     }
 
     if (hasParentElement(parent, RssElement.CHANNEL)
-        && RssElementAppliers.CHANNEL_APPLIERS.containsKey(element)) {
+        && RssElementSupport.supportsChannelElement(element)) {
       return new ScopedElement(Scope.CHANNEL, element);
     }
 
     if (hasParentElement(parent, RssElement.ITEM)
-        && RssElementAppliers.ITEM_APPLIERS.containsKey(element)) {
+        && RssElementSupport.supportsItemElement(element)) {
       return new ScopedElement(Scope.ITEM, element);
     }
 
@@ -174,31 +172,7 @@ public final class RssParsingHandler
       return;
     }
 
-    applyValue(element.scope(), element.element(), value);
-  }
-
-  /**
-   * Invokes the applier registered for {@code element} if the builder and applier are available.
-   *
-   * @param appliers lookup table mapping vocabulary elements to builder setters
-   * @param builder target builder instance
-   * @param element vocabulary element whose setter should be invoked
-   * @param value text value to apply
-   * @param <B> builder type
-   */
-  private <B> void applyIfPresent(
-      Map<XmlElement, BiConsumer<B, String>> appliers,
-      B builder,
-      XmlElement element,
-      String value) {
-    if (builder == null || element == null) {
-      return;
-    }
-
-    BiConsumer<B, String> applier = appliers.get(element);
-    if (applier != null) {
-      applier.accept(builder, value);
-    }
+    assignElementValue(element.scope(), element.element(), value);
   }
 
   /**
@@ -208,11 +182,10 @@ public final class RssParsingHandler
    * @param element vocabulary element being closed
    * @param value accumulated text content
    */
-  private void applyValue(Scope scope, XmlElement element, String value) {
+  private void assignElementValue(Scope scope, XmlElement element, String value) {
     switch (scope) {
-      case CHANNEL ->
-          applyIfPresent(RssElementAppliers.CHANNEL_APPLIERS, channelBuilder, element, value);
-      case ITEM -> applyIfPresent(RssElementAppliers.ITEM_APPLIERS, itemBuilder, element, value);
+      case CHANNEL -> RssElementSupport.applyChannelIfPresent(channelBuilder, element, value);
+      case ITEM -> RssElementSupport.applyItemIfPresent(itemBuilder, element, value);
       default -> {}
     }
   }

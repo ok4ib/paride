@@ -325,6 +325,63 @@ class RssParsingHandlerTest {
   }
 
   @Test
+  void ignoresNestedTitleInsideChannelDescription() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    element(handler, "title", "Original channel title");
+
+    // <dc:description>
+    handler.startElement(
+        "http://purl.org/dc/elements/1.1/", "description", "dc:description", new AttributesImpl());
+
+    // <title>Nested title</title>
+    element(handler, "title", "Nested title");
+
+    // </dc:description>
+    handler.endElement("http://purl.org/dc/elements/1.1/", "description", "dc:description");
+
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("Original channel title", feed.channel().title());
+  }
+
+  @Test
+  void includesTextFromThreeNestedTitles() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    start(handler, "title");
+
+    String first = "First ";
+    handler.characters(first.toCharArray(), 0, first.length());
+
+    start(handler, "title");
+
+    String second = "Second ";
+    handler.characters(second.toCharArray(), 0, second.length());
+
+    element(handler, "title", "Third");
+
+    end(handler, "title");
+    end(handler, "title");
+
+    end(handler, "channel");
+    end(handler, "rss");
+
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals("First Second Third", feed.channel().title());
+  }
+
+  @Test
   void ignoresContentEncodedElementFromUnknownNamespace() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 

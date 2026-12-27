@@ -170,26 +170,30 @@ public final class RssParsingHandler
           : ScopedElement.OTHER;
     }
     if (element == RssElement.ITEM) {
-      return parent != null && parent.scope() == Scope.CHANNEL
+      return parent != null
+              && parent.scope() == Scope.CHANNEL
+              && parent.element() == RssElement.CHANNEL
           ? new ScopedElement(Scope.ITEM, element)
           : ScopedElement.OTHER;
     }
 
-    Scope parentScope = parent == null ? Scope.OTHER : parent.scope();
-    if (parentScope == Scope.CHANNEL && CHANNEL_APPLIERS.containsKey(element)) {
+    if (parent != null
+        && parent.element() == RssElement.CHANNEL
+        && CHANNEL_APPLIERS.containsKey(element)) {
       return new ScopedElement(Scope.CHANNEL, element);
     }
-    if (parentScope == Scope.ITEM && ITEM_APPLIERS.containsKey(element)) {
+
+    if (parent != null
+        && parent.element() == RssElement.ITEM
+        && ITEM_APPLIERS.containsKey(element)) {
       return new ScopedElement(Scope.ITEM, element);
     }
+
     return ScopedElement.OTHER;
   }
 
   @Override
   protected void processClosingElement(ScopedElement element, ScopedElement parent, String value) {
-    if (element == null) {
-      return;
-    }
 
     if (element.element() == RssElement.ITEM && element.scope() == Scope.ITEM) {
       if (channelBuilder != null && itemBuilder != null) {
@@ -209,6 +213,10 @@ public final class RssParsingHandler
 
     if (element.scope() == Scope.ROOT) {
       this.incompleteDocument = false;
+      return;
+    }
+
+    if (element.scope() == Scope.OTHER || element.element() == null) {
       return;
     }
 

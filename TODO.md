@@ -57,7 +57,7 @@ Items are grouped by development area. Their order does not necessarily represen
 - [ ] Define a retention policy for historical pull reports.
 
 ## 4. Feed Processing and Standards Support
-
+- [ ] Add granualar support for incomplete items during parsing, not only incomplete documents
 ### XML parsing and namespace architecture
 - [ ] Declare supported extensions and their corresponding XML elements.
 - [ ] Make the namespaceRegistry history aware of actually used declared namespaces

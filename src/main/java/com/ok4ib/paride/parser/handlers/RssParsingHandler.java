@@ -132,21 +132,17 @@ public final class RssParsingHandler
           : ScopedElement.OTHER;
     }
     if (element == RssElement.ITEM) {
-      return parent != null
-              && parent.scope() == Scope.CHANNEL
-              && parent.element() == RssElement.CHANNEL
+      return hasParentElement(parent, RssElement.CHANNEL) && parent.scope() == Scope.CHANNEL
           ? new ScopedElement(Scope.ITEM, element)
           : ScopedElement.OTHER;
     }
 
-    if (parent != null
-        && parent.element() == RssElement.CHANNEL
+    if (hasParentElement(parent, RssElement.CHANNEL)
         && RssElementAppliers.CHANNEL_APPLIERS.containsKey(element)) {
       return new ScopedElement(Scope.CHANNEL, element);
     }
 
-    if (parent != null
-        && parent.element() == RssElement.ITEM
+    if (hasParentElement(parent, RssElement.ITEM)
         && RssElementAppliers.ITEM_APPLIERS.containsKey(element)) {
       return new ScopedElement(Scope.ITEM, element);
     }
@@ -218,7 +214,8 @@ public final class RssParsingHandler
    */
   private void applyValue(Scope scope, XmlElement element, String value) {
     switch (scope) {
-      case CHANNEL -> applyIfPresent(RssElementAppliers.CHANNEL_APPLIERS, channelBuilder, element, value);
+      case CHANNEL ->
+          applyIfPresent(RssElementAppliers.CHANNEL_APPLIERS, channelBuilder, element, value);
       case ITEM -> applyIfPresent(RssElementAppliers.ITEM_APPLIERS, itemBuilder, element, value);
       default -> {}
     }
@@ -260,5 +257,9 @@ public final class RssParsingHandler
             .orElse(0);
 
     return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
+  }
+
+  private boolean hasParentElement(ScopedElement parent, XmlElement element) {
+    return parent != null && parent.element() == element;
   }
 }

@@ -153,7 +153,7 @@ public final class RssParsingHandler
   @Override
   protected void processClosingElement(ScopedElement element, ScopedElement parent, String value) {
 
-    if (element.element() == RssElement.ITEM && element.scope() == Scope.ITEM) {
+    if (isElement(element, Scope.ITEM, RssElement.ITEM)) {
       if (channelBuilder != null && itemBuilder != null) {
         channelBuilder.addItem(itemBuilder.build());
       }
@@ -161,7 +161,7 @@ public final class RssParsingHandler
       return;
     }
 
-    if (element.element() == RssElement.CHANNEL && element.scope() == Scope.CHANNEL) {
+    if (isElement(element, Scope.CHANNEL, RssElement.CHANNEL)) {
       if (feedBuilder != null && channelBuilder != null) {
         feedBuilder.channel(channelBuilder.build());
       }
@@ -171,10 +171,6 @@ public final class RssParsingHandler
 
     if (element.scope() == Scope.ROOT) {
       this.incompleteDocument = false;
-      return;
-    }
-
-    if (element.scope() == Scope.OTHER) {
       return;
     }
 
@@ -261,5 +257,9 @@ public final class RssParsingHandler
 
   private boolean hasParentElement(ScopedElement parent, XmlElement element) {
     return parent != null && parent.element() == element;
+  }
+
+  private boolean isElement(ScopedElement element, Scope scope, XmlElement xmlElement) {
+    return element.scope() == scope && element.element() == xmlElement;
   }
 }

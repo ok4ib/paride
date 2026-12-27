@@ -54,6 +54,9 @@ public final class RssParsingHandler
   /**
    * Pairs an element's structural {@link Scope} with its resolved {@link XmlElement} identity.
    *
+   * <p>The scope identifies where the element is valid, while the element identifies the XML
+   * vocabulary element itself.
+   *
    * @param scope the enclosing scope of the element
    * @param element the resolved vocabulary element, or {@code null} for {@link #OTHER}
    */
@@ -146,7 +149,10 @@ public final class RssParsingHandler
   }
 
   /**
-   * Resolves an incoming XML element into an {@link ScopedElement} valid for {@code parent}.
+   * Resolves an XML element according to its namespace, local name and immediate parent.
+   *
+   * <p>RSS elements are recognized only when they appear in their expected XML context. Elements in
+   * unsupported or unexpected contexts are treated as {@link ScopedElement#OTHER}.
    *
    * @param uri the Namespace URI, or the empty string if none
    * @param localName the local name without prefix
@@ -216,7 +222,7 @@ public final class RssParsingHandler
       return;
     }
 
-    if (element.scope() == Scope.OTHER || element.element() == null) {
+    if (element.scope() == Scope.OTHER) {
       return;
     }
 

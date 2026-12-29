@@ -201,16 +201,14 @@ public final class RssParsingHandler
     if (parsedFeed != null) {
       return Optional.of(parsedFeed);
     }
+
     if (feedBuilder == null) {
       return Optional.empty();
     }
 
-    if (channelBuilder != null) {
-      feedBuilder.channel(channelBuilder.build());
-    }
+    finalizeChannel();
 
-    parsedFeed = feedBuilder.build();
-    return Optional.of(parsedFeed);
+    return Optional.of(parsedFeed = feedBuilder.build());
   }
 
   /**
@@ -226,6 +224,20 @@ public final class RssParsingHandler
             .orElse(0);
 
     return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
+  }
+
+  private void finalizeChannel() {
+    if (channelBuilder == null) {
+      return;
+    }
+
+    if (itemBuilder != null) {
+      channelBuilder.addItem(itemBuilder.build());
+      itemBuilder = null;
+    }
+
+    feedBuilder.channel(channelBuilder.build());
+    channelBuilder = null;
   }
 
   private boolean hasParentElement(ScopedElement parent, XmlElement element) {

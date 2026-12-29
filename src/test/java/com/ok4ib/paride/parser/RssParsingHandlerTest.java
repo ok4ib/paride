@@ -155,6 +155,52 @@ class RssParsingHandlerTest {
   }
 
   @Test
+  void preservesUnfinishedItemWhenBuildingPartialFeed() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+    start(handler, "item");
+
+    element(handler, "title", "Unfinished article");
+    element(handler, "link", "https://example.com/article");
+
+    // The item, channel and RSS document are still open.
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    assertEquals(1, feed.channel().items().size());
+
+    RssItem item = feed.channel().items().getFirst();
+
+    assertEquals("Unfinished article", item.title());
+    assertEquals("https://example.com/article", item.link());
+  }
+
+  @Test
+  void preservesCompletedAndUnfinishedItemsWhenBuildingPartialFeed() throws Exception {
+    RssParsingHandler handler = new RssParsingHandler();
+
+    start(handler, "rss");
+    start(handler, "channel");
+
+    start(handler, "item");
+    element(handler, "title", "First article");
+    end(handler, "item");
+
+    start(handler, "item");
+    element(handler, "title", "Second article");
+
+    // The second item is still open.
+    RssFeed feed = handler.getParsedData().orElseThrow();
+
+    List<RssItem> items = feed.channel().items();
+
+    assertEquals(2, items.size());
+    assertEquals("First article", items.get(0).title());
+    assertEquals("Second article", items.get(1).title());
+  }
+
+  @Test
   void parsesTextSplitAcrossMultipleCharacterCallbacks() throws Exception {
     RssParsingHandler handler = new RssParsingHandler();
 

@@ -61,11 +61,11 @@ final class RssElementSupport {
           Map.entry(ITunesElement.DURATION, RssItemBuilder::iTunesDuration));
 
   static void applyChannelIfPresent(RssChannelBuilder builder, XmlElement element, String value) {
-    applyIfPresent(CHANNEL_APPLIERS, builder, element, value);
+    ElementSupport.applyIfPresent(CHANNEL_APPLIERS, builder, element, value);
   }
 
   static void applyItemIfPresent(RssItemBuilder builder, XmlElement element, String value) {
-    applyIfPresent(ITEM_APPLIERS, builder, element, value);
+    ElementSupport.applyIfPresent(ITEM_APPLIERS, builder, element, value);
   }
 
   static boolean supportsChannelElement(XmlElement element) {
@@ -74,30 +74,5 @@ final class RssElementSupport {
 
   static boolean supportsItemElement(XmlElement element) {
     return ITEM_APPLIERS.containsKey(element);
-  }
-
-  /**
-   * Applies the registered applier to the builder if both the builder and applier are available.
-   *
-   * @param appliers mapping of XML elements to builder appliers
-   * @param builder target builder
-   * @param element XML vocabulary element
-   * @param value text value associated with the element
-   */
-  private static <B> void applyIfPresent(
-      Map<XmlElement, BiConsumer<B, String>> appliers,
-      B builder,
-      XmlElement element,
-      String value) {
-
-    if (builder == null || element == null) {
-      return;
-    }
-
-    BiConsumer<B, String> applier = appliers.get(element);
-
-    if (applier != null) {
-      applier.accept(builder, value);
-    }
   }
 }

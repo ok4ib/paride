@@ -6,7 +6,7 @@ import com.ok4ib.paride.fetcher.HttpFetcher;
 import com.ok4ib.paride.fingerprint.EntryFingerprintService;
 import com.ok4ib.paride.mapper.FeedMappingService;
 import com.ok4ib.paride.normalizer.FeedEntryNormalizer;
-import com.ok4ib.paride.parser.XmlSourceParser;
+import com.ok4ib.paride.parser.xml.XmlSourceParser;
 import com.ok4ib.paride.persistence.ConnectionFactory;
 import com.ok4ib.paride.persistence.DatabaseInitializer;
 import com.ok4ib.paride.persistence.dao.EntriesDao;

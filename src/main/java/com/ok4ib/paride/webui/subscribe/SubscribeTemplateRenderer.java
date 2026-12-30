@@ -8,8 +8,8 @@ import com.ok4ib.paride.fetcher.HttpReport;
 import com.ok4ib.paride.i18n.Messages;
 import com.ok4ib.paride.mapper.model.MappedFeed;
 import com.ok4ib.paride.model.PullAttempt;
-import com.ok4ib.paride.parser.NamespaceDeclaration;
 import com.ok4ib.paride.parser.ParsingReport;
+import com.ok4ib.paride.parser.xml.namespace.NamespaceDeclaration;
 import com.ok4ib.paride.service.SubscriptionService.ValidationPreview;
 import com.ok4ib.paride.util.HtmlUtils;
 

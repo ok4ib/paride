@@ -1,0 +1,257 @@
+package com.ok4ib.paride.parser.rss;
+
+import java.util.List;
+import java.util.Optional;
+import org.xml.sax.Attributes;
+
+import com.ok4ib.paride.model.ParsingMethod;
+import com.ok4ib.paride.parser.ParsingReport;
+import com.ok4ib.paride.parser.rss.mapping.RssElementAppliers;
+import com.ok4ib.paride.parser.rss.model.RssChannelBuilder;
+import com.ok4ib.paride.parser.rss.model.RssFeed;
+import com.ok4ib.paride.parser.rss.model.RssFeedBuilder;
+import com.ok4ib.paride.parser.rss.model.RssItemBuilder;
+import com.ok4ib.paride.parser.support.ElementSupport;
+import com.ok4ib.paride.parser.xml.XmlParsingHandler;
+import com.ok4ib.paride.parser.xml.vocabulary.RssElement;
+import com.ok4ib.paride.parser.xml.vocabulary.XmlElement;
+import com.ok4ib.paride.parser.xml.vocabulary.XmlElementResolver;
+
+/**
+ * SAX handler that parses RSS 2.0 documents into the native {@link RssFeed} model.
+ *
+ * <p>Recognizes core RSS {@code channel} and {@code item} elements as well as supported extension
+ * vocabularies ({@code content}, Dublin Core, Dublin Core Terms, Google Play, and iTunes). Elements
+ * are resolved by namespace URI and local name independently of XML prefixes, and their semantic
+ * roles are determined by {@link Scope} and nesting context.
+ *
+ * <p>Supports partial parsing when a document is truncated or incomplete, retaining channel and
+ * item data collected before termination.
+ *
+ * <p><strong>Lifecycle and thread safety:</strong> this handler holds mutable per-document state
+ * ({@link RssFeedBuilder}, {@link RssChannelBuilder}, {@link RssItemBuilder}, and cached {@link
+ * RssFeed}) and is <em>not</em> thread-safe. Create a new instance for each parsing run.
+ */
+public final class RssParsingHandler
+    extends XmlParsingHandler<RssParsingHandler.ScopedElement, RssFeed> {
+
+  /** Structural and semantic scope of an element within an RSS document. */
+  private enum Scope {
+    /** Document root ({@code <rss>}). */
+    ROOT,
+    /** Feed channel container or direct child in channel scope. */
+    CHANNEL,
+    /** Feed item container or direct child in item scope. */
+    ITEM,
+    /** Unrecognized, out-of-place, or unsupported element. */
+    OTHER
+  }
+
+  /**
+   * Pairs an element's structural {@link Scope} with its resolved {@link XmlElement} identity.
+   *
+   * <p>The scope identifies where the element is valid, while the element identifies the XML
+   * vocabulary element itself.
+   *
+   * @param scope the enclosing scope of the element
+   * @param element the resolved vocabulary element, or {@code null} for {@link #OTHER}
+   */
+  public record ScopedElement(Scope scope, XmlElement element) {
+    /** Sentinel context for elements ignored or outside valid RSS scopes. */
+    public static final ScopedElement OTHER = new ScopedElement(Scope.OTHER, null);
+  }
+
+  private RssFeedBuilder feedBuilder;
+  private RssChannelBuilder channelBuilder;
+  private RssItemBuilder itemBuilder;
+  private RssFeed parsedFeed;
+  private boolean incompleteDocument = true;
+  private final XmlElementResolver elementResolver = new XmlElementResolver();
+
+  /**
+   * Initializes the corresponding builder when a structural RSS element opens.
+   *
+   * @param uri the Namespace URI, or the empty string if none
+   * @param localName the local name without prefix
+   * @param qName the raw qualified XML name
+   * @param element the resolved context for the opening element
+   * @param parent the enclosing element context, or {@code null} at document root
+   * @param attributes attributes attached to the opening element
+   */
+  @Override
+  protected void onElementStart(
+      String uri,
+      String localName,
+      String qName,
+      ScopedElement element,
+      ScopedElement parent,
+      Attributes attributes) {
+    if (element == null) {
+      return;
+    }
+    switch (element.scope()) {
+      case ROOT -> this.feedBuilder = new RssFeedBuilder();
+      case CHANNEL -> {
+        if (element.element() == RssElement.CHANNEL) {
+          this.channelBuilder = new RssChannelBuilder();
+        }
+      }
+      case ITEM -> {
+        if (element.element() == RssElement.ITEM) {
+          this.itemBuilder = new RssItemBuilder();
+        }
+      }
+      default -> {}
+    }
+  }
+
+  /**
+   * Resolves an XML element according to its namespace, local name and immediate parent.
+   *
+   * <p>RSS elements are recognized only when they appear in their expected XML context. Elements in
+   * unsupported or unexpected contexts are treated as {@link ScopedElement#OTHER}.
+   *
+   * @param uri the Namespace URI, or the empty string if none
+   * @param localName the local name without prefix
+   * @param parent the enclosing element context, or {@code null} at document root
+   * @return the resolved {@link ScopedElement}, or {@link ScopedElement#OTHER} if unsupported or
+   *     out of scope
+   */
+  @Override
+  protected ScopedElement resolveElement(String uri, String localName, ScopedElement parent) {
+    XmlElement element = elementResolver.resolve(uri, localName).orElse(null);
+    if (element == null) {
+      return ScopedElement.OTHER;
+    }
+
+    if (element == RssElement.RSS) {
+      return parent == null ? new ScopedElement(Scope.ROOT, element) : ScopedElement.OTHER;
+    }
+    if (element == RssElement.CHANNEL) {
+      return parent != null && parent.scope() == Scope.ROOT
+          ? new ScopedElement(Scope.CHANNEL, element)
+          : ScopedElement.OTHER;
+    }
+    if (element == RssElement.ITEM) {
+      return hasParentElement(parent, RssElement.CHANNEL) && parent.scope() == Scope.CHANNEL
+          ? new ScopedElement(Scope.ITEM, element)
+          : ScopedElement.OTHER;
+    }
+
+    if (hasParentElement(parent, RssElement.CHANNEL)
+        && ElementSupport.supports(RssElementAppliers.CHANNEL_APPLIERS, element)) {
+      return new ScopedElement(Scope.CHANNEL, element);
+    }
+
+    if (hasParentElement(parent, RssElement.ITEM)
+        && ElementSupport.supports(RssElementAppliers.ITEM_APPLIERS, element)) {
+      return new ScopedElement(Scope.ITEM, element);
+    }
+
+    return ScopedElement.OTHER;
+  }
+
+  @Override
+  protected void processClosingElement(ScopedElement element, ScopedElement parent, String value) {
+
+    if (isElement(element, Scope.ITEM, RssElement.ITEM)) {
+      if (channelBuilder != null && itemBuilder != null) {
+        channelBuilder.addItem(itemBuilder.build());
+      }
+      itemBuilder = null;
+      return;
+    }
+
+    if (isElement(element, Scope.CHANNEL, RssElement.CHANNEL)) {
+      if (feedBuilder != null && channelBuilder != null) {
+        feedBuilder.channel(channelBuilder.build());
+      }
+      channelBuilder = null;
+      return;
+    }
+
+    if (element.scope() == Scope.ROOT) {
+      this.incompleteDocument = false;
+      return;
+    }
+
+    assignElementValue(element.scope(), element.element(), value);
+  }
+
+  /**
+   * Dispatches {@code value} to the channel or item applier map according to {@code scope}.
+   *
+   * @param scope active element scope
+   * @param element vocabulary element being closed
+   * @param value accumulated text content
+   */
+  private void assignElementValue(Scope scope, XmlElement element, String value) {
+    switch (scope) {
+      case CHANNEL ->
+          ElementSupport.applyIfPresent(
+              RssElementAppliers.CHANNEL_APPLIERS, channelBuilder, element, value);
+      case ITEM ->
+          ElementSupport.applyIfPresent(
+              RssElementAppliers.ITEM_APPLIERS, itemBuilder, element, value);
+      default -> {}
+    }
+  }
+
+  /**
+   * Returns the parsed {@link RssFeed}, caching the built instance across repeated calls.
+   *
+   * @return an {@link Optional} containing the parsed feed, or empty if no {@code <rss>} root was
+   *     encountered
+   */
+  @Override
+  public Optional<RssFeed> getParsedData() {
+    if (parsedFeed != null) {
+      return Optional.of(parsedFeed);
+    }
+
+    if (feedBuilder == null) {
+      return Optional.empty();
+    }
+
+    finalizeChannel();
+
+    return Optional.of(parsedFeed = feedBuilder.build());
+  }
+
+  /**
+   * Builds a {@link ParsingReport} summarizing completion status and parsed item count.
+   *
+   * @return the parsing report for this RSS run
+   */
+  @Override
+  public ParsingReport getReport() {
+    int entryCount =
+        getParsedData()
+            .map(feed -> feed.channel() != null ? feed.channel().items().size() : 0)
+            .orElse(0);
+
+    return new ParsingReport(ParsingMethod.RSS, incompleteDocument, entryCount, List.of());
+  }
+
+  private void finalizeChannel() {
+    if (channelBuilder == null) {
+      return;
+    }
+
+    if (itemBuilder != null) {
+      channelBuilder.addItem(itemBuilder.build());
+      itemBuilder = null;
+    }
+
+    feedBuilder.channel(channelBuilder.build());
+    channelBuilder = null;
+  }
+
+  private boolean hasParentElement(ScopedElement parent, XmlElement element) {
+    return parent != null && parent.element() == element;
+  }
+
+  private boolean isElement(ScopedElement element, Scope scope, XmlElement xmlElement) {
+    return element.scope() == scope && element.element() == xmlElement;
+  }
+}

@@ -3,6 +3,7 @@ package com.ok4ib.paride.parser;
 import java.util.List;
 
 import com.ok4ib.paride.model.ParsingMethod;
+import com.ok4ib.paride.parser.xml.namespace.NamespaceDeclaration;
 
 public record ParsingReport(
     ParsingMethod detectedMethod,

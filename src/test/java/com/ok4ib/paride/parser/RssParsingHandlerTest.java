@@ -8,10 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.xml.sax.helpers.AttributesImpl;
 
 import com.ok4ib.paride.parser.exceptions.MalformedFeedException;
-import com.ok4ib.paride.parser.handlers.RssParsingHandler;
-import com.ok4ib.paride.parser.model.rss.RssChannel;
-import com.ok4ib.paride.parser.model.rss.RssFeed;
-import com.ok4ib.paride.parser.model.rss.RssItem;
+import com.ok4ib.paride.parser.rss.RssParsingHandler;
+import com.ok4ib.paride.parser.rss.model.RssChannel;
+import com.ok4ib.paride.parser.rss.model.RssFeed;
+import com.ok4ib.paride.parser.rss.model.RssItem;
+import com.ok4ib.paride.parser.xml.vocabulary.KnownNamespaces;
 
 class RssParsingHandlerTest {
 

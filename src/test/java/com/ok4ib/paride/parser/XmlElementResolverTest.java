@@ -12,15 +12,17 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import com.ok4ib.paride.parser.vocabulary.AtomElement;
-import com.ok4ib.paride.parser.vocabulary.ContentElement;
-import com.ok4ib.paride.parser.vocabulary.DublinCoreElement;
-import com.ok4ib.paride.parser.vocabulary.DublinCoreTermsElement;
-import com.ok4ib.paride.parser.vocabulary.GooglePlayElement;
-import com.ok4ib.paride.parser.vocabulary.ITunesElement;
-import com.ok4ib.paride.parser.vocabulary.RssElement;
-import com.ok4ib.paride.parser.vocabulary.SyndicationElement;
-import com.ok4ib.paride.parser.vocabulary.XmlElement;
+import com.ok4ib.paride.parser.xml.vocabulary.AtomElement;
+import com.ok4ib.paride.parser.xml.vocabulary.ContentElement;
+import com.ok4ib.paride.parser.xml.vocabulary.DublinCoreElement;
+import com.ok4ib.paride.parser.xml.vocabulary.DublinCoreTermsElement;
+import com.ok4ib.paride.parser.xml.vocabulary.GooglePlayElement;
+import com.ok4ib.paride.parser.xml.vocabulary.ITunesElement;
+import com.ok4ib.paride.parser.xml.vocabulary.KnownNamespaces;
+import com.ok4ib.paride.parser.xml.vocabulary.RssElement;
+import com.ok4ib.paride.parser.xml.vocabulary.SyndicationElement;
+import com.ok4ib.paride.parser.xml.vocabulary.XmlElement;
+import com.ok4ib.paride.parser.xml.vocabulary.XmlElementResolver;
 
 class XmlElementResolverTest {
 

@@ -27,7 +27,7 @@ import com.ok4ib.paride.model.entry.NewWebEntryFactory;
 import com.ok4ib.paride.model.subscription.SavedSubscription;
 import com.ok4ib.paride.model.subscription.SubscriptionOptions;
 import com.ok4ib.paride.normalizer.FeedEntryNormalizer;
-import com.ok4ib.paride.parser.XmlSourceParser;
+import com.ok4ib.paride.parser.xml.XmlSourceParser;
 import com.ok4ib.paride.persistence.ConnectionFactory;
 import com.ok4ib.paride.persistence.DatabaseInitializer;
 import com.ok4ib.paride.persistence.dao.EntriesDao;

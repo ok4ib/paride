@@ -34,6 +34,6 @@ final class ElementSupport {
 
   static boolean supports(Map<XmlElement, ?> appliers, XmlElement element) {
 
-    return appliers.containsKey(element);
+    return element != null && appliers.containsKey(element);
   }
 }

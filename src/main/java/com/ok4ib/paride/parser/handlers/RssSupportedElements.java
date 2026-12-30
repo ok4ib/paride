@@ -19,7 +19,7 @@ import com.ok4ib.paride.parser.vocabulary.XmlElement;
  *
  * <p>Separate support mappings are maintained for channel and item elements.
  */
-final class RssElementSupport {
+final class RssSupportedElements {
 
   /** Maps supported vocabulary elements in channel scope to {@link RssChannelBuilder} setters. */
   static final Map<XmlElement, BiConsumer<RssChannelBuilder, String>> CHANNEL_APPLIERS =
@@ -59,20 +59,4 @@ final class RssElementSupport {
           Map.entry(ITunesElement.TITLE, RssItemBuilder::iTunesTitle),
           Map.entry(ITunesElement.SUMMARY, RssItemBuilder::iTunesSummary),
           Map.entry(ITunesElement.DURATION, RssItemBuilder::iTunesDuration));
-
-  static void applyChannelIfPresent(RssChannelBuilder builder, XmlElement element, String value) {
-    ElementSupport.applyIfPresent(CHANNEL_APPLIERS, builder, element, value);
-  }
-
-  static void applyItemIfPresent(RssItemBuilder builder, XmlElement element, String value) {
-    ElementSupport.applyIfPresent(ITEM_APPLIERS, builder, element, value);
-  }
-
-  static boolean supportsChannelElement(XmlElement element) {
-    return CHANNEL_APPLIERS.containsKey(element);
-  }
-
-  static boolean supportsItemElement(XmlElement element) {
-    return ITEM_APPLIERS.containsKey(element);
-  }
 }

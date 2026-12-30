@@ -136,12 +136,12 @@ public final class RssParsingHandler
     }
 
     if (hasParentElement(parent, RssElement.CHANNEL)
-        && RssElementSupport.supportsChannelElement(element)) {
+        && ElementSupport.supports(RssSupportedElements.CHANNEL_APPLIERS, element)) {
       return new ScopedElement(Scope.CHANNEL, element);
     }
 
     if (hasParentElement(parent, RssElement.ITEM)
-        && RssElementSupport.supportsItemElement(element)) {
+        && ElementSupport.supports(RssSupportedElements.ITEM_APPLIERS, element)) {
       return new ScopedElement(Scope.ITEM, element);
     }
 
@@ -184,8 +184,12 @@ public final class RssParsingHandler
    */
   private void assignElementValue(Scope scope, XmlElement element, String value) {
     switch (scope) {
-      case CHANNEL -> RssElementSupport.applyChannelIfPresent(channelBuilder, element, value);
-      case ITEM -> RssElementSupport.applyItemIfPresent(itemBuilder, element, value);
+      case CHANNEL ->
+          ElementSupport.applyIfPresent(
+              RssSupportedElements.CHANNEL_APPLIERS, channelBuilder, element, value);
+      case ITEM ->
+          ElementSupport.applyIfPresent(
+              RssSupportedElements.ITEM_APPLIERS, itemBuilder, element, value);
       default -> {}
     }
   }

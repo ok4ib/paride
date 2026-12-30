@@ -5,8 +5,14 @@ import com.ok4ib.paride.parser.KnownNamespaces;
 public enum AtomElement implements XmlElement {
   FEED("feed"),
   ENTRY("entry"),
+
+  // Common elements:
+  SUMMARY("summary"),
+  CONTENT("content"),
+  LINK("link"),
   TITLE("title"),
-  UPDATED("updated"),
+
+  // Entry metadata
   PUBLISHED("published");
 
   private final String localName;
